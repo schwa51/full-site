@@ -7,6 +7,7 @@ export const PATTERNS = {
   seasonal: "Seasonal weather",
   warmer_drier: "Warmer and drier",
   cooler_wetter: "Cooler and wetter",
+  warm_front: "Warm, wet front",
   unsettled: "Unsettled weather",
   windy: "Windy spell",
   extreme: "Seasonal extreme",
@@ -77,3 +78,63 @@ export const EXTREMES = {
 
 export const WIND = ["light", "moderate", "strong"];
 export const MOISTURE = ["dry", "humid", "damp", "wet", "showers", "rain", "storms", "snow", "intermittent-snow"];
+
+export const DAYS_PER_MONTH = 30;
+const monthOrder = Object.keys(MONTHS);
+
+export function nextMonth(month) {
+  return monthOrder[(monthOrder.indexOf(month) + 1) % monthOrder.length];
+}
+
+// Original field observations inspired by the environmental and strange events
+// on UVG 2E p. 224. A prompt can depend on terrain the GM has established.
+export const FIELD_OBSERVATIONS = {
+  newfirst: {
+    hazard: "In shaded hollows, an almost invisible film of ice shines through the rime.",
+    weird: "If there's a glacier in sight, its edge advances in a single lurch and goes still.",
+  },
+  lastmonth: {
+    hazard: "On exposed ground, a burst of wind could turn the falling snow into a brief blizzard.",
+    weird: "A point of starlight slips out of the sky and comes to rest beyond the horizon.",
+  },
+  firstmonth: {
+    hazard: "If the route passes a steep bank, look for fresh streaks where saturated earth has begun to slip.",
+    weird: "A crack widens across the ground. From one side, it appears deeper than the hill is tall.",
+  },
+  greenmonth: {
+    hazard: "At a river crossing, look for water creeping into the grass beyond its usual banks.",
+    weird: "A column of warm vapor rises straight up from a patch of ground, then cuts off.",
+  },
+  redmonth: {
+    hazard: "In dry gullies, listen for a sudden rush of runoff from storms farther up the watershed.",
+    weird: "A bare stretch of ground vanishes beneath a new layer of flowers before the wagons pass.",
+  },
+  orangemonth: {
+    hazard: "A moving wall of dust may hide landmarks in the direction of the strongest gusts.",
+    weird: "Water seeps out of a fresh crack and begins running uphill.",
+  },
+  yellowmonth: {
+    hazard: "In dry grass country, scan the horizon for a low streak of smoke.",
+    weird: "A long shadow crosses the plain. A moment later, a new cliff stands where the shadow fell.",
+  },
+  oldsecond: {
+    hazard: "Beneath storm clouds, watch for a narrow column of dust turning in place.",
+    weird: "If the route passes a lake, its shoreline draws inward, leaving wet rings on the stones.",
+  },
+  unity: {
+    hazard: "Near streams, watch for floating grass or branches spilling into low ground.",
+    weird: "A boulder sheds thin curls like bark, revealing fresh layers that crumble in the air.",
+  },
+  violetmonth: {
+    hazard: "In hollows, fog may linger after the rain has passed and hide the ground ahead.",
+    weird: "A ribbon of pale dust spreads just above the ground. The damp air leaves it untouched.",
+  },
+  snowbringer: {
+    hazard: "At exposed ridges and gaps, passing gusts may be much stronger than the wind on the flats.",
+    weird: "If mountains are in sight, the outline of a peak sinks into a shelf of silent cloud.",
+  },
+  deadwinter: {
+    hazard: "On steep, loaded slopes, look for fresh cracks and loose snow collecting below the ridgeline.",
+    weird: "A distant flash makes drifting snow hang motionless. A dull crack follows as the flakes drop together.",
+  },
+};

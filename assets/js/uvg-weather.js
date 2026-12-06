@@ -1,10 +1,10 @@
-import { DEFAULT_MONTH, EXTREMES, MONTHS, PATTERNS } from "./uvg-weather-data.js";
+import { DAYS_PER_MONTH, DEFAULT_MONTH, EXTREMES, MONTHS, nextMonth, PATTERNS } from "./uvg-weather-data.js";
 import { EXTREME_COOLDOWN } from "./uvg-weather-rules.js";
 import { openWeatherStorage, readWeatherSave, replaceWeatherSave } from "./uvg-weather-storage.js";
 import {
   advanceTimeline, ARCHIVE_COUNT, archiveTimeline, decodeTimeline, displayRecord, editDescriptions,
   encodeTimeline, FILE_LIMIT, formatWeather, JOURNAL_LIMIT, newTimeline, RULES_VERSION, SAVE_KEY,
-  setPendingMonth, undoTimeline,
+  setPendingMonth, undoTimeline, weatherDate,
 } from "./uvg-weather-timeline.js";
 
 const root = document.querySelector("[data-weather]");
@@ -73,7 +73,7 @@ function renderDetails(record) {
   text("queue", `${PATTERNS[next.pattern]} · Days ${next.start}–${next.end}`);
   text("cooldown", lastExtreme !== null && lastExtreme + EXTREME_COOLDOWN >= day
     ? `An extreme can next start on Day ${lastExtreme + EXTREME_COOLDOWN + 1}.`
-    : "An extreme is eligible at a seasonal boundary.");
+    : "An extreme is eligible at a weather-pattern boundary.");
   text("version", RULES_VERSION);
 }
 
@@ -85,7 +85,7 @@ function renderJournal() {
     const summary = document.createElement("p");
     button.type = "button";
     button.dataset.day = record.day;
-    button.textContent = `Day ${record.day} · ${MONTHS[record.month].name}`;
+    button.textContent = `${weatherDate(record)} · Campaign day ${record.day}`;
     if (viewedDay === record.day) button.setAttribute("aria-current", "true");
     summary.textContent = `Day: ${shown.day} Night: ${shown.night}${shown.edited ? " · GM edited" : ""}`;
     item.append(button, summary);
@@ -104,24 +104,31 @@ function render() {
   action("start").disabled = !mutable();
   action("archive").hidden = !hasTimeline || state.journal.length <= JOURNAL_LIMIT - PAGE_SIZE;
   action("archive").disabled = !mutable();
-  element("pending").hidden = !state?.progress.pendingMonth;
-  action("cancel-month").hidden = element("pending").hidden;
+  const pendingMonth = state?.progress.pendingMonth;
+  const rolloverMonth = state?.progress.monthDay === DAYS_PER_MONTH ? nextMonth(state.progress.month) : null;
+  const followingMonth = pendingMonth ?? rolloverMonth;
+  element("pending").hidden = !followingMonth;
+  action("cancel-month").hidden = !pendingMonth;
   action("cancel-month").disabled = !mutable() || !isLatest();
   monthSelect.disabled = !mutable() || (hasTimeline && !isLatest());
 
   if (!hasTimeline) return;
-  const { month, pendingMonth } = state.progress;
+  const { month } = state.progress;
   monthSelect.value = pendingMonth ?? month;
-  if (pendingMonth) text("pending", `${MONTHS[pendingMonth].name} starts on the next generated day.`);
+  if (followingMonth) text("pending", `${MONTHS[followingMonth].name} 1 starts on the next generated day.`);
 
   const record = viewed();
   const shown = displayRecord(record);
-  text("view-label", isLatest() ? "Latest weather" : "Viewing history");
-  text("current-heading", `Day ${record.day} · ${MONTHS[record.month].name}`);
+  text("view-label", `${isLatest() ? "Latest weather" : "Viewing history"} · Campaign day ${record.day}`);
+  text("current-heading", weatherDate(record));
   text("day", shown.day);
   text("night", shown.night);
   text("detail", record.detail);
   text("cue", record.cue);
+  for (const observation of ["hazard", "weird"]) {
+    element(`${observation}-row`).hidden = record[observation] === null;
+    text(observation, record[observation] ?? "");
+  }
   text("note", shown.note);
   element("edited").hidden = !shown.edited;
   action("latest").hidden = isLatest();
@@ -135,7 +142,10 @@ function announceCurrent() {
   if (!state) return;
   const record = viewed();
   const shown = displayRecord(record);
-  text("announcement", `Day ${record.day}, ${MONTHS[record.month].name}. Day. ${shown.day} Night. ${shown.night} ${record.cue}`);
+  text("announcement", [
+    `${weatherDate(record)}, campaign day ${record.day}.`, `Day. ${shown.day}`, `Night. ${shown.night}`,
+    record.cue, record.hazard, record.weird,
+  ].filter(Boolean).join(" "));
 }
 
 function showDay(day) {
@@ -341,10 +351,10 @@ fileInput.addEventListener("change", async () => {
   try {
     if (file.size > FILE_LIMIT) throw new Error("Choose a weather backup smaller than 5 MiB.");
     const imported = decodeTimeline(await file.text());
-    const { day, month } = imported.progress;
+    const latest = imported.journal.at(-1);
     confirm({
       title: "Import weather timeline",
-      description: `${MONTHS[month].name}, Day ${day}, with ${imported.journal.length} journal entries. Importing replaces this browser's timeline and clears Undo.`,
+      description: `${weatherDate(latest)}, campaign day ${latest.day}, with ${imported.journal.length} journal entries. Importing replaces this browser's timeline and clears Undo.`,
       label: "Replace timeline",
       backup: state ? { label: "Download current backup", run: exportSave } : null,
       perform: async () => {

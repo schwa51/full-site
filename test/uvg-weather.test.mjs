@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EXTREMES, MONTHS, PATTERNS } from "../assets/js/uvg-weather-data.js";
+import { EXTREMES, FIELD_OBSERVATIONS, MONTHS, PATTERNS } from "../assets/js/uvg-weather-data.js";
 import {
   extremeAllowed, selectPattern, startWeather, stepWeather,
 } from "../assets/js/uvg-weather-rules.js";
@@ -11,32 +11,42 @@ import {
 
 function dice(...faces) {
   return (state, sides) => {
-    assert.ok(faces[state] >= 1 && faces[state] <= sides, `Missing face for d${sides} at draw ${state}`);
-    return [faces[state], state + 1];
+    const face = faces[state] ?? 1;
+    assert.ok(face >= 1 && face <= sides, `Invalid face for d${sides} at draw ${state}`);
+    return [face, state + 1];
   };
 }
 
-function fixedRoll(face) {
-  return (state, sides) => [sides === 100 ? face : 1, state];
+function fixedRoll(ticket = 1, extremeRoll = 50) {
+  return (state, sides) => [sides === 100 ? extremeRoll : sides === 97 ? ticket : 1, state];
 }
 
 test("pattern dice boundaries, duration limits, and cooldown use campaign days", () => {
   for (const [first, last, pattern] of [
-    [1, 50, "seasonal"], [51, 65, "warmer_drier"], [66, 80, "cooler_wetter"],
-    [81, 90, "unsettled"], [91, 97, "windy"], [98, 100, "extreme"],
+    [1, 64, "seasonal"], [65, 72, "warmer_drier"], [73, 79, "cooler_wetter"],
+    [80, 85, "warm_front"], [86, 92, "unsettled"], [93, 97, "windy"],
   ]) {
-    for (const face of [first, last]) assert.equal(selectPattern("seasonal", 1, null, () => face), pattern);
+    for (const ticket of [first, last]) {
+      assert.equal(selectPattern(null, 1, null, (sides) => sides === 100 ? 97 : ticket), pattern);
+    }
   }
-  assert.equal(selectPattern("windy", 1, null, () => 60), "seasonal");
-  assert.equal(selectPattern("windy", 1, null, () => 61), "windy");
+  for (const pattern of Object.keys(PATTERNS)) {
+    assert.notEqual(selectPattern(pattern, 1, null, () => 1), pattern);
+  }
   assert.equal(selectPattern("extreme", 11, 10, () => assert.fail("Forced seasonal should use no d100")), "seasonal");
   for (let day = 11; day <= 17; day += 1) {
     assert.equal(extremeAllowed(day, 10), false);
-    assert.equal(selectPattern("seasonal", day, 10, () => 98), "seasonal");
+    assert.equal(selectPattern("seasonal", day, 10, (sides) => {
+      assert.notEqual(sides, 100);
+      return 1;
+    }), "warmer_drier");
   }
   assert.equal(selectPattern("seasonal", 18, 10, () => 98), "extreme");
-  assert.equal(startWeather("newfirst", 0, dice(1, 1, 1, 1, 1)).progress.active.end, 2);
-  assert.equal(startWeather("newfirst", 0, dice(1, 4, 1, 1, 1)).progress.active.end, 5);
+  assert.equal(selectPattern("windy", 18, 10, () => 100), "extreme");
+  assert.equal(startWeather("newfirst", 0, dice(1, 1, 1)).progress.active.end, 3);
+  assert.equal(startWeather("newfirst", 0, dice(1, 1, 3)).progress.active.end, 5);
+  assert.equal(startWeather("newfirst", 0, dice(1, 65, 1)).progress.active.end, 2);
+  assert.equal(startWeather("newfirst", 0, dice(1, 65, 3)).progress.active.end, 4);
   assert.equal(startWeather("newfirst", 0, dice(100, 1, 1)).progress.active.end, 1);
   assert.equal(startWeather("newfirst", 0, dice(100, 2, 1)).progress.active.end, 2);
 });
@@ -48,34 +58,35 @@ test("each monthly profile has coherent baseline, extreme, and pattern output", 
     const baseline = startWeather(id, 0, fixedRoll(1)).record;
     assert.deepEqual([baseline.daytime.temp, baseline.nighttime.temp], [month.dayTemp, month.nightTemp]);
     assert.deepEqual([baseline.dayText, baseline.nightText], [month.dayText, month.nightText]);
-    const results = [1, 51, 66, 81, 91, 98].map((face) => startWeather(id, 0, fixedRoll(face)));
+    const results = [1, 65, 73, 80, 86, 93].map((ticket) => startWeather(id, 0, fixedRoll(ticket)));
+    results.push(startWeather(id, 0, fixedRoll(1, 98)));
     assert.deepEqual(results.map(({ progress }) => progress.active.pattern), Object.keys(PATTERNS));
     for (const { record } of results) {
       assert.ok(record.dayText && record.nightText && record.detail && record.cue);
       assert.ok(0 <= record.nighttime.temp && record.nighttime.temp <= record.daytime.temp && record.daytime.temp <= 9);
     }
   }
-  const freezingRain = startWeather("snowbringer", 0, fixedRoll(98)).record;
+  const freezingRain = startWeather("snowbringer", 0, fixedRoll(1, 98)).record;
   assert.equal(freezingRain.special, "freezing-rain");
   assert.match(freezingRain.dayText, /Freezing rain/);
-  assert.match(startWeather("newfirst", 0, fixedRoll(66)).record.dayText, /snow/);
-  assert.match(startWeather("snowbringer", 0, fixedRoll(81)).record.detail, /Snowfall pauses/);
+  assert.match(startWeather("newfirst", 0, fixedRoll(73)).record.dayText, /snow/);
+  assert.match(startWeather("snowbringer", 0, fixedRoll(86)).record.detail, /Snowfall pauses/);
 });
 
 test("the middle of a disturbance is wetter than its arrival and clearing", () => {
-  const roll = dice(66, 2, 60, 1, 1, 1, 1);
+  const roll = dice(1, 73, 2);
   const first = startWeather("unity", 0, roll);
   const middle = stepWeather(first.progress, first.record, roll);
   const last = stepWeather(middle.progress, middle.record, roll);
   assert.deepEqual([first, middle, last].map(({ record }) => record.daytime.moisture), ["showers", "rain", "showers"]);
   assert.deepEqual([first, middle, last].map(({ record }) => record.nighttime.moisture), ["damp", "wet", "damp"]);
-  const shortRoll = fixedRoll(66);
+  const shortRoll = fixedRoll(73);
   const short = startWeather("unity", 0, shortRoll);
   assert.equal(stepWeather(short.progress, short.record, shortRoll).record.daytime.moisture, "showers");
 });
 
 test("the extreme clearing cue appears on the last day, including one-day events", () => {
-  const single = startWeather("deadwinter", 0, fixedRoll(98));
+  const single = startWeather("deadwinter", 0, fixedRoll(1, 98));
   assert.match(single.record.cue, /worst of the weather begins to ease/);
   const roll = dice(98, 2, 1, 1, 1, 1);
   const first = startWeather("deadwinter", 0, roll);
@@ -100,7 +111,7 @@ test("seven-day advance matches seven single steps and undoes as one action", ()
 });
 
 test("reload preserves an active block, its queue, and the deterministic next day", () => {
-  const roll = dice(1, 4, 98, 2, 1, 1, 1, 1, 1, 1);
+  const roll = dice(1, 1, 3, 98, 2);
   let state = newTimeline("oldsecond", 0, "reload", roll);
   for (let index = 0; index < 2; index += 1) state = advanceTimeline(state, 1, roll);
   const saved = decodeTimeline(encodeTimeline(state));
@@ -114,7 +125,7 @@ test("reload preserves an active block, its queue, and the deterministic next da
 });
 
 test("pending months preserve ordinary block phases and shorten ongoing extremes", () => {
-  const ordinary = dice(1, 4, 1, 1, 1, 91, 2, 1);
+  const ordinary = dice(1, 1, 3, 1, 1, 1, 1, 1, 33, 2);
   const first = newTimeline("oldsecond", 0, "month", ordinary);
   const pending = setPendingMonth(first, "unity");
   const ordinaryNext = advanceTimeline(pending, 1, ordinary);
@@ -125,26 +136,26 @@ test("pending months preserve ordinary block phases and shorten ongoing extremes
   assert.equal(ordinaryNext.journal[0].month, "oldsecond");
   assert.deepEqual(undoTimeline(ordinaryNext), pending);
 
-  const rolls = dice(98, 2, 1, 1, 98, 1, 1);
+  const rolls = dice(98, 2, 1);
   const extreme = newTimeline("oldsecond", 0, "extreme", rolls);
   const next = advanceTimeline(setPendingMonth(extreme, "unity"), 1, rolls);
   assert.equal(next.blocks[0].end, 1);
   assert.equal(next.progress.active.pattern, "seasonal");
   assert.equal(next.progress.lastExtremeEnd, 1);
-  assert.equal(next.progress.next.pattern, "seasonal");
+  assert.notEqual(next.progress.next.pattern, "extreme");
   assert.deepEqual(decodeTimeline(encodeTimeline(next)), next);
 });
 
 test("a month change at a boundary cancels a queued extreme before it starts", () => {
-  const roll = dice(1, 1, 98, 2, 1, 1, 1, 1, 1, 1);
+  const roll = dice(1, 1, 1, 98, 2);
   const initial = newTimeline("oldsecond", 0, "boundary", roll);
-  const final = advanceTimeline(initial, 1, roll);
+  const final = advanceTimeline(advanceTimeline(initial, 1, roll), 1, roll);
   assert.equal(final.journal.at(-1).cue, EXTREMES.oldsecond.approach);
   const next = advanceTimeline(setPendingMonth(final, "unity"), 1, roll);
-  assert.equal(next.progress.active.start, 3);
+  assert.equal(next.progress.active.start, 4);
   assert.equal(next.progress.active.pattern, "seasonal");
   assert.equal(next.progress.lastExtremeEnd, null);
-  assert.equal(next.journal[1].cue, EXTREMES.oldsecond.approach);
+  assert.equal(next.journal[2].cue, EXTREMES.oldsecond.approach);
   assert.deepEqual(decodeTimeline(encodeTimeline(next)), next);
 });
 
@@ -187,4 +198,102 @@ test("import rejects malformed versions, days, block references, and field lengt
   assert.throws(() => decodeTimeline(encodeTimeline({ ...state, journal: [{ ...state.journal[0], block: 2 }] })), /wrong weather block/);
   assert.throws(() => decodeTimeline(encodeTimeline({ ...state, journal: [...state.journal, ...state.journal] })), /consecutive/);
   assert.throws(() => editDescriptions(state, { day: "x".repeat(2001), night: "ok", note: "" }), /text limit/);
+});
+
+test("Newfirst can see a substantial thaw front, ice, and a weird sighting", () => {
+  const warmRoll = dice(1, 80, 2);
+  const warm = startWeather("newfirst", 0, warmRoll);
+  const peak = stepWeather(warm.progress, warm.record, warmRoll).record;
+  assert.equal(peak.daytime.temp, MONTHS.newfirst.dayTemp + 3);
+  assert.match(peak.dayText, /rain and sleet/);
+  assert.match(peak.nightText, /snow/);
+
+  let state = newTimeline("newfirst", 0, "observations", dice());
+  state = advanceTimeline(state, 1, dice());
+  const record = state.journal.at(-1);
+  assert.equal(record.hazard, FIELD_OBSERVATIONS.newfirst.hazard);
+  assert.equal(record.weird, FIELD_OBSERVATIONS.newfirst.weird);
+  assert.match(formatWeather([record], true), /Environmental hazard:.+\nWeird sighting:/);
+  assert.deepEqual(decodeTimeline(encodeTimeline(state)), state);
+});
+
+test("days and weekly advances roll the calendar over and preserve elapsed campaign days", () => {
+  for (const [start, following] of [["newfirst", "lastmonth"], ["deadwinter", "newfirst"]]) {
+    let state = newTimeline(start, 512, "calendar");
+    for (let week = 0; week < 4; week += 1) state = advanceTimeline(state, 7);
+    const before = state;
+    const after = advanceTimeline(state, 7);
+    assert.deepEqual(after.journal.slice(28, 31).map(({ day, month, monthDay }) => [day, month, monthDay]), [
+      [29, start, 29], [30, start, 30], [31, following, 1],
+    ]);
+    assert.equal(after.progress.monthDay, 6);
+    assert.deepEqual(undoTimeline(after), before);
+    assert.deepEqual(decodeTimeline(encodeTimeline(after)), after);
+  }
+});
+
+test("a front can persist across natural rollover but a manual month starts on its first day", () => {
+  const roll = dice(98, 2, 1);
+  const { progress, record } = startWeather("deadwinter", 0, roll);
+  const extreme = stepWeather({ ...progress, monthDay: 30 }, record, roll);
+  assert.equal(extreme.record.month, "newfirst");
+  assert.equal(extreme.record.monthDay, 1);
+  assert.equal(extreme.record.special, "whiteout");
+  assert.equal(extreme.progress.active, progress.active);
+
+  let state = newTimeline("greenmonth", 4, "manual-calendar");
+  state = advanceTimeline(state, 7);
+  const next = advanceTimeline(setPendingMonth(state, "violetmonth"), 1);
+  assert.equal(next.progress.month, "violetmonth");
+  assert.equal(next.progress.monthDay, 1);
+  assert.equal(next.progress.day, 9);
+});
+
+test("repeated rolls cannot keep Newfirst in the seasonal pattern", () => {
+  const roll = (state) => [1, state];
+  let weather = startWeather("newfirst", 0, roll);
+  const summaries = new Set();
+  for (let day = 1; day <= 30; day += 1) {
+    summaries.add(weather.record.dayText);
+    const next = stepWeather(weather.progress, weather.record, roll);
+    if (weather.progress.active.end === day) {
+      assert.notEqual(next.progress.active.pattern, weather.progress.active.pattern);
+    }
+    weather = next;
+  }
+  assert.ok(summaries.size > 1);
+});
+
+test("an older journal keeps its recorded text and rolls over after a long legacy month", () => {
+  const roll = fixedRoll();
+  let state = newTimeline("newfirst", 0, "old-save", roll);
+  for (let week = 0; week < 5; week += 1) state = advanceTimeline(state, 7, roll);
+  const backup = JSON.parse(encodeTimeline(state));
+  backup.schemaVersion = 1;
+  backup.rulesVersion = 1;
+  backup.timeline.progress.month = "newfirst";
+  delete backup.timeline.progress.monthDay;
+  for (const block of backup.timeline.blocks) block.month = "newfirst";
+  backup.timeline.progress.active.month = "newfirst";
+  for (const record of backup.timeline.journal) {
+    record.month = "newfirst";
+    delete record.monthDay;
+    delete record.hazard;
+    delete record.weird;
+  }
+  for (const snapshot of backup.timeline.undo) {
+    snapshot.progress.month = "newfirst";
+    snapshot.progress.active.month = "newfirst";
+    snapshot.lastBlock.month = "newfirst";
+    delete snapshot.progress.monthDay;
+  }
+  const migrated = decodeTimeline(JSON.stringify(backup));
+  assert.deepEqual(migrated.journal.map(({ dayText }) => dayText), state.journal.map(({ dayText }) => dayText));
+  assert.equal(migrated.journal.at(-1).monthDay, null);
+  assert.equal(migrated.progress.monthDay, 30);
+  assert.equal(undoTimeline(migrated).progress.monthDay, 29);
+  const next = advanceTimeline(migrated, 1, roll);
+  assert.equal(next.progress.month, "lastmonth");
+  assert.equal(next.progress.monthDay, 1);
+  assert.deepEqual(decodeTimeline(encodeTimeline(next)), next);
 });

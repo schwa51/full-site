@@ -1,9 +1,9 @@
-import { EXTREMES, MOISTURE, MONTHS, PATTERNS, TEMPERATURES, WIND } from "./uvg-weather-data.js";
+import { DAYS_PER_MONTH, EXTREMES, MOISTURE, MONTHS, PATTERNS, TEMPERATURES, WIND } from "./uvg-weather-data.js";
 import { extremeAllowed, RANDOM_ENGINE, startWeather, stepWeather } from "./uvg-weather-rules.js";
 
 export const SAVE_KEY = "vaughnrpgs.uvgWeather.v1";
-export const SCHEMA_VERSION = 1;
-export const RULES_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+export const RULES_VERSION = 2;
 export const JOURNAL_LIMIT = 90;
 export const ARCHIVE_COUNT = 60;
 export const UNDO_LIMIT = 20;
@@ -15,6 +15,7 @@ const specialTags = ["blowing-dust", ...Object.values(EXTREMES).map(({ tag }) =>
 const isMonth = (value) => typeof value === "string" && Object.hasOwn(MONTHS, value);
 const isPattern = (value) => typeof value === "string" && Object.hasOwn(PATTERNS, value);
 const isDay = (value) => Number.isSafeInteger(value) && value > 0;
+const isMonthDay = (value) => Number.isInteger(value) && value >= 1 && value <= DAYS_PER_MONTH;
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value) => typeof value === "string" && value.length <= TEXT_LIMIT;
 const isSummary = (value) => isText(value) && value.trim() !== "";
@@ -103,16 +104,22 @@ export function displayRecord(record) {
   };
 }
 
+export function weatherDate({ month, monthDay }) {
+  return monthDay === null ? MONTHS[month].name : `${MONTHS[month].name} ${monthDay}`;
+}
+
 export function formatWeather(records, markdown = false) {
   const heading = markdown ? "## " : "";
   return records.map((record) => {
     const shown = displayRecord(record);
     return [
-      `${heading}Day ${record.day} · ${MONTHS[record.month].name}${shown.edited ? " (GM edited)" : ""}`,
+      `${heading}${weatherDate(record)} · Campaign day ${record.day}${shown.edited ? " (GM edited)" : ""}`,
       `Day: ${shown.day}`,
       `Night: ${shown.night}`,
       `Observation: ${record.detail}`,
       `Approach: ${record.cue}`,
+      record.hazard ? `Environmental hazard: ${record.hazard}` : "",
+      record.weird ? `Weird sighting: ${record.weird}` : "",
       shown.note ? `GM note: ${shown.note}` : "",
     ].filter(Boolean).join("\n");
   }).join("\n\n");
@@ -147,15 +154,17 @@ function validPeriod(value) {
     MOISTURE.includes(value.moisture) && WIND.includes(value.wind);
 }
 
-function validSuccessor(previous, next) {
+function validSuccessor(previous, next, legacy) {
   if (previous === "extreme") return next === "seasonal";
-  return previous === "seasonal" || next === "seasonal" || previous === next;
+  return !legacy || previous === "seasonal" || next === "seasonal" || previous === next;
 }
 
-function validateProgress(progress, first, last, latestBlock, lastRecordedExtreme) {
+function validateProgress(progress, first, last, latestBlock, lastRecordedExtreme, legacy) {
   check(isObject(progress) && progress.day === last.day && progress.month === last.month &&
     (progress.pendingMonth === null || (isMonth(progress.pendingMonth) && progress.pendingMonth !== progress.month)),
   "The saved campaign day or pending month is invalid.");
+  check(legacy || (isMonthDay(progress.monthDay) && (last.monthDay === null || progress.monthDay === last.monthDay)),
+    "The saved calendar date does not match the journal.");
   check(Number.isInteger(progress.random) && progress.random >= 0 && progress.random <= 0xffffffff,
     "The saved random state is invalid.");
   const { active, next, lastExtremeEnd } = progress;
@@ -166,12 +175,12 @@ function validateProgress(progress, first, last, latestBlock, lastRecordedExtrem
     "The saved extreme cooldown does not match the journal.");
   check(active.pattern !== "extreme" || extremeAllowed(active.start, lastExtremeEnd),
     "The active extreme began during the cooldown.");
-  check(validBlock(next) && next.start === active.end + 1 && validSuccessor(active.pattern, next.pattern) &&
+  check(validBlock(next) && next.start === active.end + 1 && validSuccessor(active.pattern, next.pattern, legacy) &&
     (next.pattern !== "extreme" || extremeAllowed(next.start, lastExtremeEnd)),
   "The queued weather block is invalid.");
 }
 
-function validateJournal(state) {
+function validateJournal(state, legacy) {
   const { journal, blocks } = state;
   check(Array.isArray(journal) && journal.length >= 1 && journal.length <= JOURNAL_LIMIT &&
     Array.isArray(blocks) && blocks.length >= 1 && blocks.length <= journal.length,
@@ -187,7 +196,7 @@ function validateJournal(state) {
   let completedExtreme = null;
   for (const block of blocks) {
     check(validBlock(block) && isMonth(block.month) && block.end >= first.day && block.start <= last.day &&
-      (previous ? block.start === previous.end + 1 && validSuccessor(previous.pattern, block.pattern) : block.start <= first.day),
+      (previous ? block.start === previous.end + 1 && validSuccessor(previous.pattern, block.pattern, legacy) : block.start <= first.day),
     "The journal's weather blocks are out of order.");
     if (block.pattern === "extreme") {
       check(extremeAllowed(block.start, lastExtreme), "Two extreme weather blocks are too close together.");
@@ -202,14 +211,43 @@ function validateJournal(state) {
       "Journal days must be consecutive and have a valid UVG month.");
     const block = byStart.get(record.block);
     check(block && block.start <= record.day && block.end >= record.day &&
-      (block.pattern !== "extreme" || record.month === block.month), "A journal day references the wrong weather block.");
+      (!legacy || block.pattern !== "extreme" || record.month === block.month), "A journal day references the wrong weather block.");
     check(phases.includes(record.phase) && validPeriod(record.daytime) && validPeriod(record.nighttime) &&
       record.nighttime.temp <= record.daytime.temp && (record.special === null || specialTags.includes(record.special)),
     "A saved day contains invalid weather conditions.");
     check([record.dayText, record.nightText, record.detail, record.cue].every(isSummary) && validOverride(record.override),
       "A saved description is missing or exceeds the text limit.");
+    if (!legacy) {
+      const priorDay = journal[index - 1];
+      const hasPriorDate = priorDay && priorDay.monthDay !== null;
+      check((record.monthDay === null && !hasPriorDate) || (isMonthDay(record.monthDay) &&
+        (!hasPriorDate || record.monthDay === (priorDay.month === record.month ? priorDay.monthDay + 1 : 1))),
+      "The journal contains an invalid UVG calendar date.");
+      check([record.hazard, record.weird].every((value) => value === null || isSummary(value)),
+        "A field observation exceeds the text limit.");
+    }
   }
-  validateProgress(state.progress, first, last, previous, completedExtreme);
+  validateProgress(state.progress, first, last, previous, completedExtreme, legacy);
+}
+
+function migrateCalendar(state) {
+  // Old journals had months but no dates. Keep those entries intact and use the
+  // known days in the current month to anchor the calendar for future entries.
+  let monthDay = 0;
+  const dates = state.journal.map((record, index) => {
+    if (record.month !== state.journal[index - 1]?.month) monthDay = 0;
+    monthDay = Math.min(monthDay + 1, DAYS_PER_MONTH);
+    return monthDay;
+  });
+  return {
+    ...state,
+    progress: { ...state.progress, monthDay: dates.at(-1) },
+    journal: state.journal.map((record) => ({ ...record, monthDay: null, hazard: null, weird: null })),
+    undo: state.undo.map((snapshot) => ({
+      ...snapshot,
+      progress: { ...snapshot.progress, monthDay: dates[snapshot.journalLength - 1] },
+    })),
+  };
 }
 
 export function decodeTimeline(raw) {
@@ -220,12 +258,13 @@ export function decodeTimeline(raw) {
     throw new Error("The file is not valid JSON.");
   }
   check(isObject(save) && save.format === format, "Choose a UVG Weather JSON backup.");
-  check(save.schemaVersion === SCHEMA_VERSION && save.rulesVersion === RULES_VERSION && save.randomEngine === RANDOM_ENGINE,
+  const legacy = save.schemaVersion === 1 && save.rulesVersion === 1;
+  check((legacy || (save.schemaVersion === SCHEMA_VERSION && save.rulesVersion === RULES_VERSION)) && save.randomEngine === RANDOM_ENGINE,
     "This UVG Weather backup uses an unsupported version.");
   const state = save.timeline;
   check(isObject(state) && isSummary(state.id) && state.id.length <= 100 &&
     Array.isArray(state.undo) && state.undo.length <= UNDO_LIMIT, "The timeline or its undo history is invalid.");
-  validateJournal(state);
+  validateJournal(state, legacy);
 
   let earlier = state;
   while (earlier.undo.length) {
@@ -237,7 +276,7 @@ export function decodeTimeline(raw) {
         (snapshot.journalLength === earlier.journal.length && validOverride(snapshot.override))),
     "The backup contains an invalid undo action.");
     earlier = undoFrom(earlier);
-    validateJournal(earlier);
+    validateJournal(earlier, legacy);
   }
-  return state;
+  return legacy ? migrateCalendar(state) : state;
 }

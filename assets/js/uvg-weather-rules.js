@@ -1,4 +1,4 @@
-import { EXTREMES, MONTHS, TEMPERATURES } from "./uvg-weather-data.js";
+import { DAYS_PER_MONTH, EXTREMES, FIELD_OBSERVATIONS, MONTHS, nextMonth, TEMPERATURES } from "./uvg-weather-data.js";
 
 export const RANDOM_ENGINE = "mulberry32-v1";
 export const EXTREME_COOLDOWN = 7;
@@ -18,9 +18,9 @@ export function rollDie(state, sides) {
   return [1 + value % sides, state];
 }
 
-const seasonalRolls = [
-  [50, "seasonal"], [65, "warmer_drier"], [80, "cooler_wetter"],
-  [90, "unsettled"], [97, "windy"], [100, "extreme"],
+const ordinaryWeights = [
+  ["seasonal", 64], ["warmer_drier", 8], ["cooler_wetter", 7],
+  ["warm_front", 6], ["unsettled", 7], ["windy", 5],
 ];
 
 export function extremeAllowed(start, lastExtremeEnd) {
@@ -29,14 +29,18 @@ export function extremeAllowed(start, lastExtremeEnd) {
 
 export function selectPattern(previous, start, lastExtremeEnd, draw) {
   if (previous === "extreme") return "seasonal";
-  const roll = draw(100);
-  if (previous && previous !== "seasonal") return roll <= 60 ? "seasonal" : previous;
-  const pattern = seasonalRolls.find(([upper]) => roll <= upper)[1];
-  return pattern === "extreme" && !extremeAllowed(start, lastExtremeEnd) ? "seasonal" : pattern;
+  if (extremeAllowed(start, lastExtremeEnd) && draw(100) >= 98) return "extreme";
+  const choices = ordinaryWeights.filter(([pattern]) => pattern !== previous);
+  let ticket = draw(choices.reduce((total, [, weight]) => total + weight, 0));
+  for (const [pattern, weight] of choices) {
+    ticket -= weight;
+    if (ticket <= 0) return pattern;
+  }
+  throw new RangeError("Weather roll exceeds the pattern weights.");
 }
 
 function makeBlock(pattern, start, draw) {
-  const duration = pattern === "extreme" ? draw(2) : draw(4) + 1;
+  const duration = pattern === "extreme" ? draw(2) : draw(3) + (pattern === "seasonal" ? 2 : 1);
   return { pattern, start, end: start + duration - 1 };
 }
 
@@ -57,26 +61,32 @@ function period(temp, moisture, wind) {
 
 function windFor(pattern, phase, moisture, night) {
   if (pattern === "windy") return !night && phase !== "final" ? "strong" : "moderate";
-  if (pattern === "unsettled" || pattern === "cooler_wetter" || moisture === "storms") return "moderate";
+  if (["unsettled", "cooler_wetter", "warm_front"].includes(pattern) || moisture === "storms") return "moderate";
   return "light";
 }
 
 function ordinaryWeather(month, pattern, phase) {
   let { dayTemp, nightTemp, dayMoisture, nightMoisture } = month;
+  const peak = phase === "middle" ? 1 : 0;
   if (pattern === "warmer_drier") {
-    dayTemp += 1;
-    nightTemp += 1;
+    dayTemp += 1 + peak;
+    nightTemp += 1 + peak;
     dayMoisture = nightMoisture = "dry";
   } else if (pattern === "cooler_wetter") {
-    dayTemp -= 1;
-    nightTemp -= 1;
+    dayTemp -= 1 + peak;
+    nightTemp -= 1 + peak;
+    dayMoisture = "rain";
+    nightMoisture = "wet";
+  } else if (pattern === "warm_front") {
+    dayTemp += 2 + peak;
+    nightTemp += 2 + peak;
     dayMoisture = "rain";
     nightMoisture = "wet";
   } else if (pattern === "unsettled") {
     if (!["snow", "storms"].includes(dayMoisture)) dayMoisture = "showers";
     nightMoisture = "damp";
   }
-  if (["cooler_wetter", "unsettled"].includes(pattern) && phase !== "middle") {
+  if (["cooler_wetter", "warm_front", "unsettled"].includes(pattern) && phase !== "middle") {
     dayMoisture = lightened[dayMoisture] ?? dayMoisture;
     nightMoisture = lightened[nightMoisture] ?? nightMoisture;
   }
@@ -108,7 +118,7 @@ function moistureText(conditions) {
   if (moisture === "intermittent-snow") return "breaks between spells of snow";
   const form = precipitationForm(conditions);
   if (moisture === "storms") return form === "snow" ? "snow squalls" : `gusty storms with ${form}`;
-  if (moisture === "showers") return `passing showers of ${form}`;
+  if (moisture === "showers") return form === "rain and sleet" ? "passing showers of rain and sleet" : `passing ${form} showers`;
   return `${moisture === "wet" ? "intermittent light" : "steady"} ${form}`;
 }
 
@@ -144,6 +154,11 @@ const details = {
     "Moisture beads on exposed canvas.",
     "Damp air carries the smell of wet ground.",
   ],
+  warm_front: [
+    "A low bank of cloud spreads steadily across the sky.",
+    "The wind feels noticeably milder between showers.",
+    "The far horizon disappears under a curtain of precipitation.",
+  ],
   unsettled: [
     "Sunlight and cloud shadow trade places across the grasslands.",
     "Brief shifts in the wind mark the passing weather.",
@@ -160,6 +175,7 @@ const approaches = {
   seasonal: "The wind settles and the clouds begin to break.",
   warmer_drier: "Clouds thin and the air grows warmer and drier.",
   cooler_wetter: "Low clouds gather and the wind feels cooler.",
+  warm_front: "Milder air moves in beneath a wide bank of low cloud.",
   unsettled: "Broken clouds and shifting winds suggest changeable weather.",
   windy: "A steady wind begins to strengthen.",
 };
@@ -186,13 +202,31 @@ function phaseOf(block, day) {
   return "middle";
 }
 
-function resolveDay({ day, month: monthId, active, next }, previous, previousPattern, draw) {
+function hazardFits(month, { temp, moisture, wind }, special, pattern) {
+  const wet = precipitation.includes(moisture);
+  switch (month) {
+    case "newfirst": return temp <= 3;
+    case "lastmonth": return wet && temp <= 3;
+    case "firstmonth": return temp >= 4 && wet && !snowMoisture.includes(moisture);
+    case "greenmonth": return wet;
+    case "redmonth": return moisture === "storms" || moisture === "rain";
+    case "orangemonth": return special === "blowing-dust";
+    case "yellowmonth": return temp >= 8 && moisture === "dry";
+    case "oldsecond": return moisture === "storms";
+    case "unity": return moisture === "rain" || moisture === "storms";
+    case "violetmonth": return wet && temp >= 4;
+    case "snowbringer": return wind === "strong" || pattern === "windy";
+    case "deadwinter": return wet && (temp <= 3 || snowMoisture.includes(moisture));
+  }
+}
+
+function resolveDay({ day, month: monthId, monthDay, active, next }, previous, previousPattern, draw) {
   const { pattern, start, end } = active;
   const month = MONTHS[monthId];
   const phase = phaseOf(active, day);
-  const extreme = pattern === "extreme" ? EXTREMES[monthId] : null;
+  const extreme = pattern === "extreme" ? EXTREMES[active.month] : null;
   const [daytime, nighttime] = extreme
-    ? extremeWeather(month, extreme)
+    ? extremeWeather(MONTHS[active.month], extreme)
     : ordinaryWeather(month, pattern, phase);
 
   let special = extreme?.tag ?? null;
@@ -212,15 +246,24 @@ function resolveDay({ day, month: monthId, active, next }, previous, previousPat
   if (day === end) {
     if (extreme) cue = "By the end of the day, the worst of the weather begins to ease.";
     else if (pattern === next.pattern) cue = "There is little sign of a change.";
-    else if (next.pattern === "extreme") cue = EXTREMES[monthId].approach;
+    else if (next.pattern === "extreme") {
+      const nextMonthId = monthDay === DAYS_PER_MONTH ? nextMonth(monthId) : monthId;
+      cue = EXTREMES[nextMonthId].approach;
+    }
     else cue = approaches[next.pattern];
   }
 
+  // Roll once per block. Terrain-dependent hazards are prompts for the GM.
+  const midpoint = day - start === Math.floor((end - start + 1) / 2);
+  const { hazard, weird } = FIELD_OBSERVATIONS[monthId];
+  const hazardText = midpoint && hazardFits(monthId, daytime, special, pattern) && draw(100) <= 20 ? hazard : null;
+  const weirdText = midpoint && draw(100) <= 10 ? weird : null;
+
   return {
-    day, month: monthId, block: start, phase, daytime, nighttime, special,
+    day, month: monthId, monthDay, block: start, phase, daytime, nighttime, special,
     dayText: extreme?.day ?? (pattern === "seasonal" ? month.dayText : describe(daytime, pattern, phase, false)),
     nightText: extreme?.night ?? (pattern === "seasonal" ? month.nightText : describe(nighttime, pattern, phase, true)),
-    detail, cue, override: null,
+    detail, cue, hazard: hazardText, weird: weirdText, override: null,
   };
 }
 
@@ -240,7 +283,7 @@ export function startWeather(month, seed, roll = rollDie) {
   return resolveStep({ random: seed }, null, roll, (draw) => {
     const active = { ...makeBlock(selectPattern(null, 1, null, draw), 1, draw), month };
     return {
-      state: { day: 1, month, pendingMonth: null, active, next: queueBlock(active, null, draw), lastExtremeEnd: null },
+      state: { day: 1, month, monthDay: 1, pendingMonth: null, active, next: queueBlock(active, null, draw), lastExtremeEnd: null },
       shortened: null,
     };
   });
@@ -249,8 +292,10 @@ export function startWeather(month, seed, roll = rollDie) {
 export function stepWeather(progress, previous, roll = rollDie) {
   return resolveStep(progress, previous, roll, (draw) => {
     const day = progress.day + 1;
-    const monthChanged = progress.pendingMonth !== null;
-    const month = progress.pendingMonth ?? progress.month;
+    const manualMonth = progress.pendingMonth !== null;
+    const rollover = progress.monthDay === DAYS_PER_MONTH;
+    const month = progress.pendingMonth ?? (rollover ? nextMonth(progress.month) : progress.month);
+    const monthDay = manualMonth || rollover ? 1 : progress.monthDay + 1;
     const expired = day > progress.active.end;
     let { active, next, lastExtremeEnd } = progress;
     let shortened = null;
@@ -259,17 +304,17 @@ export function stepWeather(progress, previous, roll = rollDie) {
       if (active.pattern === "extreme") lastExtremeEnd = active.end;
       active = { ...next, month };
     }
-    if (monthChanged && active.pattern === "extreme") {
+    if (manualMonth && active.pattern === "extreme") {
       if (!expired) {
         shortened = { ...active, end: day - 1 };
         lastExtremeEnd = shortened.end;
       }
       active = { ...makeBlock("seasonal", day, draw), month };
     }
-    if (expired || monthChanged) next = queueBlock(active, lastExtremeEnd, draw);
+    if (expired || manualMonth) next = queueBlock(active, lastExtremeEnd, draw);
 
     return {
-      state: { day, month, pendingMonth: null, active, next, lastExtremeEnd },
+      state: { day, month, monthDay, pendingMonth: null, active, next, lastExtremeEnd },
       shortened,
     };
   });
