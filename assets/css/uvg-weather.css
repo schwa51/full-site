@@ -1,0 +1,283 @@
+body.uvg .uvg-weather {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding-bottom: 2rem;
+  overflow-wrap: anywhere;
+}
+
+body.uvg .uvg-weather [hidden] {
+  display: none !important;
+}
+
+body.uvg .uvg-weather p {
+  margin: 0;
+}
+
+body.uvg .uvg-weather .weather-muted {
+  color: var(--color-text-muted);
+  font-size: 0.94rem;
+}
+
+body.uvg .weather-intro {
+  margin-bottom: 1.4rem;
+}
+
+body.uvg .weather-intro p + p,
+body.uvg .weather-transfer p {
+  margin-top: 0.4rem;
+}
+
+body.uvg .weather-toolbar,
+body.uvg .weather-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+body.uvg .weather-month,
+body.uvg .weather-copy,
+body.uvg .uvg-weather dialog form {
+  display: grid;
+  gap: 0.35rem;
+}
+
+body.uvg .weather-month select {
+  width: min(100%, 16rem);
+  min-width: 12rem;
+}
+
+body.uvg .uvg-weather button,
+body.uvg .uvg-weather select,
+body.uvg .uvg-weather textarea {
+  border: 1px solid var(--color-border);
+  border-radius: 0.35rem;
+  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+  font: 600 1rem/1.3 var(--font-body);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+body.uvg .uvg-weather button {
+  cursor: pointer;
+}
+
+body.uvg .uvg-weather .weather-primary {
+  background: var(--color-accent-deep);
+  border-color: var(--color-accent-deep);
+  color: var(--color-bg);
+}
+
+body.uvg .uvg-weather button:disabled,
+body.uvg .uvg-weather select:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+body.uvg .uvg-weather button:hover:enabled {
+  box-shadow: inset 0 0 0 2px var(--color-gold);
+}
+
+body.uvg .uvg-weather :is(button, select, textarea, summary, h2):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+body.uvg .weather-save {
+  margin-block: 0.5rem 0.85rem;
+}
+
+body.uvg .weather-card {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: 0.55rem;
+  background: var(--color-surface);
+}
+
+body.uvg .weather-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: var(--color-surface-alt);
+}
+
+body.uvg .weather-card-header,
+body.uvg .weather-observations,
+body.uvg .weather-card > .weather-actions {
+  padding: 0.85rem clamp(0.85rem, 3vw, 1.35rem);
+}
+
+body.uvg .weather-card h2,
+body.uvg .weather-card h3,
+body.uvg .weather-journal h2,
+body.uvg .uvg-weather dialog h2 {
+  text-align: left;
+  margin: 0;
+}
+
+body.uvg .weather-card h2 {
+  font-size: clamp(1.65rem, 3.8vw, 2.3rem);
+  letter-spacing: 0;
+}
+
+body.uvg .weather-card h3 {
+  font-size: 1.35rem;
+  margin-bottom: 0.25rem;
+}
+
+body.uvg .uvg-weather .weather-label {
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+body.uvg .weather-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--color-border);
+}
+
+body.uvg .weather-periods > div {
+  padding: 0.85rem clamp(0.85rem, 3vw, 1.35rem);
+}
+
+body.uvg .weather-periods > div + div {
+  border-left: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-accent-soft) 26%, var(--color-surface));
+}
+
+body.uvg .weather-observations p + p {
+  margin-top: 0.35rem;
+}
+
+body.uvg .weather-observations strong {
+  font-weight: 700;
+  margin-right: 0.35rem;
+}
+
+body.uvg .weather-card > .weather-actions {
+  border-top: 1px solid var(--color-border);
+}
+
+body.uvg .weather-transfer,
+body.uvg .weather-journal,
+body.uvg .weather-details {
+  margin-top: 1.25rem;
+}
+
+body.uvg .uvg-weather .weather-feedback:not(:empty) {
+  margin-top: 0.55rem;
+  font-weight: 600;
+}
+
+body.uvg .weather-copy,
+body.uvg .weather-journal ol {
+  margin-block: 0.65rem;
+}
+
+body.uvg .weather-journal ol {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+body.uvg .weather-journal li {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--color-border);
+}
+
+body.uvg .weather-journal li p {
+  margin-top: 0.25rem;
+}
+
+body.uvg .weather-journal button[aria-current] {
+  border-color: var(--color-accent);
+}
+
+body.uvg .weather-details {
+  border-block: 1px solid var(--color-border);
+  padding-block: 0.35rem;
+}
+
+body.uvg .weather-details summary {
+  cursor: pointer;
+  padding-block: 0.55rem;
+  font-weight: 700;
+}
+
+body.uvg .weather-details dl {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr);
+  gap: 0.45rem 0.85rem;
+}
+
+body.uvg .weather-details dt {
+  font-weight: 700;
+}
+
+body.uvg .weather-details dd {
+  margin: 0;
+}
+
+body.uvg .uvg-weather dialog:not([open]) {
+  display: none;
+}
+
+body.uvg .uvg-weather dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(0.9rem, 4vw, 1.45rem);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: 0.55rem;
+}
+
+body.uvg .uvg-weather dialog::backdrop {
+  background: rgb(26 19 29 / 0.6);
+}
+
+body.uvg .uvg-weather dialog p,
+body.uvg .uvg-weather dialog .weather-actions {
+  margin-top: 0.7rem;
+}
+
+body.uvg .uvg-weather textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font-weight: 400;
+}
+
+body.uvg .weather-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 38rem) {
+  body.uvg .weather-periods,
+  body.uvg .weather-details dl {
+    grid-template-columns: 1fr;
+  }
+
+  body.uvg .weather-periods > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  body.uvg .weather-details dd + dt {
+    margin-top: 0.4rem;
+  }
+}

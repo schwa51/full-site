@@ -68,7 +68,7 @@ body.main.dark-mode {
       rgb(11 17 24 / 44%) max(30%, 19rem) 67%,
       var(--color-bg)
     ),
-    url('/static/img/sam_grass.png');
+    url('/static/img/sam_grass.webp');
   background-size: 100% calc(100vw / var(--bg-ratio)), 100% auto;
 }
 

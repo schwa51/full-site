@@ -214,7 +214,7 @@ body.main {
 body.main { --bg-ratio: 0.788; }
 /* Scroll-through background */
 body.main {
-   background-image: url('/static/img/sam_grass.png');
+   background-image: url('/static/img/sam_grass.webp');
   background-size: 100% auto;       /* Show the whole image */
  background-position: top center;/* Start at the top edge */
  background-repeat: no-repeat;
