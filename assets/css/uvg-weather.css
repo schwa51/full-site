@@ -1,12 +1,9 @@
 body.uvg .uvg-weather {
-  max-width: 52rem;
-  margin-inline: auto;
-  padding-bottom: 2rem;
   overflow-wrap: anywhere;
 }
 
-body.uvg .uvg-weather [hidden] {
-  display: none !important;
+body.uvg .weather-body {
+  padding: 1rem;
 }
 
 body.uvg .uvg-weather p {
@@ -16,15 +13,6 @@ body.uvg .uvg-weather p {
 body.uvg .uvg-weather .weather-muted {
   color: var(--color-text-muted);
   font-size: 0.94rem;
-}
-
-body.uvg .weather-intro {
-  margin-bottom: 1.4rem;
-}
-
-body.uvg .weather-intro p + p,
-body.uvg .weather-transfer p {
-  margin-top: 0.4rem;
 }
 
 body.uvg .weather-toolbar,
@@ -79,7 +67,7 @@ body.uvg .uvg-weather button:hover:enabled {
   box-shadow: inset 0 0 0 2px var(--color-gold);
 }
 
-body.uvg .uvg-weather :is(button, select, textarea, summary, h2):focus-visible {
+body.uvg .uvg-weather :is(button, select, textarea, summary, h3):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
@@ -90,9 +78,9 @@ body.uvg .weather-save {
 
 body.uvg .weather-card {
   overflow: hidden;
+  margin-bottom: 0.75rem;
   border: 1px solid var(--color-border);
-  border-top: 3px solid var(--color-accent);
-  border-radius: 0.55rem;
+  border-radius: 0.35rem;
   background: var(--color-surface);
 }
 
@@ -111,20 +99,19 @@ body.uvg .weather-card > .weather-actions {
   padding: 0.85rem clamp(0.85rem, 3vw, 1.35rem);
 }
 
-body.uvg .weather-card h2,
 body.uvg .weather-card h3,
-body.uvg .weather-journal h2,
+body.uvg .weather-card h4,
 body.uvg .uvg-weather dialog h2 {
   text-align: left;
   margin: 0;
 }
 
-body.uvg .weather-card h2 {
+body.uvg .weather-card h3 {
   font-size: clamp(1.65rem, 3.8vw, 2.3rem);
   letter-spacing: 0;
 }
 
-body.uvg .weather-card h3 {
+body.uvg .weather-card h4 {
   font-size: 1.35rem;
   margin-bottom: 0.25rem;
 }
@@ -165,10 +152,17 @@ body.uvg .weather-card > .weather-actions {
   border-top: 1px solid var(--color-border);
 }
 
-body.uvg .weather-transfer,
-body.uvg .weather-journal,
-body.uvg .weather-details {
-  margin-top: 1.25rem;
+body.uvg .weather-disclosure > summary {
+  padding-inline: 0.65rem;
+}
+
+body.uvg .weather-disclosure-body,
+body.uvg .weather-details dl {
+  margin: 0 0.65rem 0.65rem;
+}
+
+body.uvg .uvg-weather p.weather-disclosure-body {
+  margin: 0 0.65rem 0.65rem;
 }
 
 body.uvg .uvg-weather .weather-feedback:not(:empty) {
@@ -198,17 +192,6 @@ body.uvg .weather-journal li p {
 
 body.uvg .weather-journal button[aria-current] {
   border-color: var(--color-accent);
-}
-
-body.uvg .weather-details {
-  border-block: 1px solid var(--color-border);
-  padding-block: 0.35rem;
-}
-
-body.uvg .weather-details summary {
-  cursor: pointer;
-  padding-block: 0.55rem;
-  font-weight: 700;
 }
 
 body.uvg .weather-details dl {
@@ -255,15 +238,6 @@ body.uvg .uvg-weather textarea {
   box-sizing: border-box;
   resize: vertical;
   font-weight: 400;
-}
-
-body.uvg .weather-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-width: 38rem) {

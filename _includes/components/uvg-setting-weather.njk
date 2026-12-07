@@ -1,0 +1,123 @@
+<article class="uvg-table-card uvg-weather" id="weather" data-weather aria-labelledby="setting-weather-title">
+  <header class="uvg-table-card__header">
+    <div>
+      <h2 id="setting-weather-title">Weather</h2>
+      <p>Track the caravan's weather in 30-day UVG months.</p>
+    </div>
+  </header>
+  <noscript><p class="uvg-noscript">Weather generation needs JavaScript.</p></noscript>
+  <div data-tool class="weather-body" hidden>
+    <div class="weather-toolbar">
+      <div class="weather-month">
+        <label for="weather-month">UVG month</label>
+        <select id="weather-month" data-month></select>
+      </div>
+      <button type="button" class="weather-primary" data-action="start">Start weather</button>
+      <button type="button" data-action="cancel-month" hidden>Cancel month change</button>
+    </div>
+    <p class="weather-muted" data-pending hidden></p>
+    <div class="weather-save">
+      <p class="weather-muted" data-save-status role="status"></p>
+      <div class="weather-actions">
+        <button type="button" data-action="reload" hidden>Load browser save</button>
+        <button type="button" data-action="raw" hidden>Download existing save</button>
+      </div>
+    </div>
+
+    <section class="weather-card" data-current aria-labelledby="weather-day-title" hidden>
+      <div class="weather-card-header">
+        <div>
+          <p class="weather-label" data-view-label>Latest weather</p>
+          <h3 id="weather-day-title" data-current-heading tabindex="-1"></h3>
+        </div>
+        <button type="button" data-action="latest" hidden>Return to latest</button>
+      </div>
+      <div class="weather-periods">
+        <div><h4>Day</h4><p data-day></p></div>
+        <div><h4>Night</h4><p data-night></p></div>
+      </div>
+      <div class="weather-observations">
+        <p><strong>Observation</strong> <span data-detail></span></p>
+        <p><strong>Approach</strong> <span data-cue></span></p>
+        <p data-hazard-row hidden><strong>Environmental hazard</strong> <span data-hazard></span></p>
+        <p data-weird-row hidden><strong>Weird sighting</strong> <span data-weird></span></p>
+        <p data-edited hidden><strong>GM edited</strong> <span data-note></span></p>
+      </div>
+      <div class="weather-actions">
+        <button type="button" class="weather-primary" data-action="advance">Advance day</button>
+        <button type="button" data-action="week">Advance 7 days</button>
+        <button type="button" data-action="undo">Undo</button>
+        <button type="button" data-action="edit">Edit today's descriptions</button>
+      </div>
+    </section>
+
+    <details class="uvg-reference weather-journal weather-disclosure" data-journal hidden>
+      <summary>Weather journal</summary>
+      <div class="weather-disclosure-body">
+        <ol data-journal-list></ol>
+        <button type="button" data-action="show-more" hidden>Show older days</button>
+      </div>
+    </details>
+
+    <details class="uvg-reference weather-disclosure">
+      <summary>Copy &amp; backups</summary>
+      <div class="weather-actions weather-disclosure-body">
+        <button type="button" data-action="copy-day" hidden>Copy current day</button>
+        <button type="button" data-action="copy-week" hidden>Copy last 7 generated days</button>
+        <button type="button" data-action="archive" hidden>Archive older days</button>
+        <button type="button" data-action="export" hidden>Download JSON backup</button>
+        <button type="button" data-action="import">Import JSON backup</button>
+        <button type="button" data-action="reset" hidden>New timeline</button>
+      </div>
+      <input type="file" data-file accept=".json,application/json" hidden>
+      <p class="weather-muted weather-disclosure-body">Use a JSON backup to move the timeline to another browser.</p>
+    </details>
+    <p class="weather-feedback" data-feedback role="status"></p>
+    <div class="weather-copy" data-copy-fallback hidden>
+      <label for="weather-copy">Weather text</label>
+      <textarea id="weather-copy" rows="7" readonly></textarea>
+    </div>
+
+
+    <details class="uvg-reference weather-details weather-disclosure" data-generator hidden>
+      <summary>Generator details</summary>
+      <dl>
+        <dt>Monthly baseline</dt><dd data-baseline></dd>
+        <dt>Seasonal extreme</dt><dd data-extreme></dd>
+        <dt>Active pattern</dt><dd data-pattern></dd>
+        <dt>Queued pattern</dt><dd data-queue></dd>
+        <dt>Extreme cooldown</dt><dd data-cooldown></dd>
+        <dt>Rules version</dt><dd data-version></dd>
+      </dl>
+    </details>
+    <p class="uvg-sr-only" data-announcement role="status"></p>
+  </div>
+
+  <dialog data-edit-dialog aria-labelledby="weather-edit-title">
+    <form method="dialog" data-edit-form>
+      <h2 id="weather-edit-title">Edit today's descriptions</h2>
+      <label for="weather-edit-day">Day</label>
+      <textarea id="weather-edit-day" name="day" rows="3" maxlength="2000" required autofocus></textarea>
+      <label for="weather-edit-night">Night</label>
+      <textarea id="weather-edit-night" name="night" rows="3" maxlength="2000" required></textarea>
+      <label for="weather-edit-note">GM note (optional)</label>
+      <textarea id="weather-edit-note" name="note" rows="3" maxlength="2000"></textarea>
+      <div class="weather-actions">
+        <button type="submit" class="weather-primary">Save descriptions</button>
+        <button type="button" data-action="restore">Restore generated descriptions</button>
+        <button type="button" data-action="close-edit">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog data-confirm-dialog aria-labelledby="weather-confirm-title" aria-describedby="weather-confirm-text">
+    <h2 id="weather-confirm-title" data-confirm-title></h2>
+    <p id="weather-confirm-text" data-confirm-text></p>
+    <div class="weather-actions">
+      <button type="button" data-action="close-confirm" autofocus>Cancel</button>
+      <button type="button" data-action="confirm-download" hidden></button>
+      <button type="button" class="weather-primary" data-action="confirm"></button>
+    </div>
+  </dialog>
+  <p class="weather-credit">Seasonal weather, hazards, and weird sightings adapted from <cite>UVG 2E</cite>, p. 224. Weather generation is a house rule.</p>
+</article>

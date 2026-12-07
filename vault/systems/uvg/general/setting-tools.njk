@@ -1,0 +1,134 @@
+---
+title: Setting Tools
+description: Caravan weather, voyagers, gates, scenery, discoveries, and histories for UVG.
+layout: layout.njk
+type: general
+section: general
+publish: true
+theme: uvg
+system: uvg
+no_heading_border: true
+hub_group: tools
+hub_order: 20
+hub_title: Setting Tools
+hub_summary: Caravan weather and tables for encounters, scenery, discoveries, and histories.
+eleventyNavigation:
+  parent: uvg-general
+  key: uvg-setting-tools
+  title: Setting Tools
+  order: 2
+---
+
+<link rel="stylesheet" href="/assets/css/uvg-tables.css?v=20260917-1">
+<link rel="stylesheet" href="/assets/css/uvg-setting-tools.css">
+<link rel="stylesheet" href="/assets/css/uvg-weather.css?v=setting-tools-1">
+
+{% macro resultSlot(table) %}
+  <section data-setting-output="{{ table.id }}" class="setting-result" aria-label="{{ table.title | escape }}" hidden></section>
+{% endmacro %}
+
+<nav class="setting-jumps" aria-label="Jump to a setting tool">
+  <a href="#weather">Weather</a>
+  {% for card in settingTools %}
+    <a href="#{{ card.id }}">{{ card.title | escape }}</a>
+  {% endfor %}
+</nav>
+
+<section class="uvg-tables uvg-setting-tools" aria-label="Setting generators">
+  {% include "components/uvg-setting-weather.njk" %}
+  {% for card in settingTools %}
+    <article id="{{ card.id }}" class="uvg-table-card setting-card" data-setting-card="{{ card.id }}" aria-labelledby="{{ card.id }}-title">
+      <header class="uvg-table-card__header">
+        <div>
+          <h2 id="{{ card.id }}-title">{{ card.title | escape }}</h2>
+          <p>{{ card.intro | escape }}</p>
+        </div>
+        <button class="uvg-button uvg-button--primary" type="button" data-setting-roll hidden>{{ card.rollLabel }}</button>
+      </header>
+      <div class="uvg-table-card__body" data-setting-ui hidden>
+        {% if card.id == "scenery" %}
+          <div class="uvg-table-control">
+            <label for="setting-terrain">Terrain</label>
+            <select id="setting-terrain" data-setting-select>
+              <option value="0">Hills</option>
+              <option value="1" selected>Plains</option>
+              <option value="2">Valleys</option>
+            </select>
+          </div>
+        {% elif card.id == "histories" %}
+          <div class="uvg-table-control">
+            <label for="setting-history">History collection</label>
+            <select id="setting-history" data-setting-select>
+              {% for table in card.tables %}
+                <option value="{{ table.id }}">{{ table.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+
+        {% if card.id == "gates" %}
+          {{ resultSlot(card.tables[0]) }}
+          {{ resultSlot(card.tables[1]) }}
+          <details class="setting-gate-details" data-setting-gate-reveal hidden>
+            <summary>Gate condition &amp; function</summary>
+            {{ resultSlot(card.tables[2]) }}
+            {{ resultSlot(card.tables[3]) }}
+          </details>
+          <details class="setting-gate-details">
+            <summary>Gate sickness</summary>
+            <p class="setting-muted">Roll for a traveler after a crossing. Apply the result at the GM's discretion.</p>
+            <button type="button" class="uvg-button" data-setting-sickness>Roll gate sickness</button>
+            {{ resultSlot(card.tables[4]) }}
+          </details>
+        {% else %}
+          {% if card.id == "discoveries" %}
+            <p class="setting-muted">Use the reward guidance when deciding on a WWN award.</p>
+          {% endif %}
+          {% for table in card.tables %}
+            {{ resultSlot(table) }}
+          {% endfor %}
+        {% endif %}
+
+        <div class="setting-actions" data-setting-actions hidden>
+          <button class="uvg-button" type="button" data-setting-copy>Copy result</button>
+        </div>
+        <div class="setting-copy" data-setting-copy-fallback hidden>
+          <label for="{{ card.id }}-copy">Result text</label>
+          <textarea id="{{ card.id }}-copy" rows="5" readonly></textarea>
+        </div>
+        <p class="uvg-sr-only" data-setting-status role="status"></p>
+      </div>
+
+      {% for table in card.tables %}
+        <details class="uvg-reference setting-reference">
+          <summary>Full table{% if card.tables.length > 1 %} · {{ table.title }}{% endif %}</summary>
+          <div class="uvg-reference__scroll setting-table-scroll" tabindex="0" role="region" aria-label="{{ table.title | escape }} full table">
+            <table{% if table.columns.length === 1 %} class="setting-narrow-table"{% endif %}>
+              <caption>{{ table.title | escape }} · d{{ table.sides }}</caption>
+              <thead><tr>
+                <th scope="col">d{{ table.sides }}</th>
+                {% for column in table.columns %}
+                  <th scope="col">{{ column | escape }}</th>
+                {% endfor %}
+              </tr></thead>
+              <tbody>
+                {% for row in table.rows %}
+                  <tr>
+                    <th scope="row">{{ row.roll }}</th>
+                    {% for value in row.values %}
+                      <td>{{ value | escape }}</td>
+                    {% endfor %}
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      {% endfor %}
+      <p class="setting-credit">Original entries inspired by <cite>UVG 2E</cite>, {{ card.pages }}.</p>
+    </article>
+  {% endfor %}
+</section>
+
+<script type="module" src="/assets/js/uvg-weather.js"></script>
+<script type="module" src="/assets/js/uvg-setting-tools.js"></script>
