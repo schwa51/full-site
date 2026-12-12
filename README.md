@@ -62,15 +62,15 @@ an investigator.
 
 ## UVG Character & Caravan Register
 
-The UVG section links to `/vault/systems/uvg/characters/`. The page is a static shell; live character and caravan data are loaded from `/api/uvg/register` and stored as one private versioned JSON document in Netlify Blobs. Approved players have read-only access; only the GM can save. No source scans, actual character records, or identities are embedded in static assets.
+The UVG section links to `/vault/systems/uvg/characters/`. Anyone can view the latest public character sheets and caravan data without signing in, across browsers. Player names appear only as first initials (including after import and in PDF exports). The original source scans, detailed review flags and GM-only notes are never returned by the public endpoint. The shared data is stored in one private versioned JSON document in Netlify Blobs.
 
 ### One-time production setup
 
-1. In Cloudflare Zero Trust, create an Access application for the website's **`/api/uvg/register`** path (the query-string login link uses this same path). Include the GM and any approved read-only players in its Allow policy. Keep it separate from Arkham and `/gm/*`. Check that it also covers the actual host used by the public site.
-2. Set the application's Audience tag in Netlify as `CLOUDFLARE_ACCESS_UVG_AUD`. Set `UVG_GM_EMAILS` to the GM's verified email address, or a comma-delimited list if ever needed. Optionally set `UVG_VIEWER_EMAILS` to explicitly restrict viewers in addition to the Access policy. The team domain uses the existing `CLOUDFLARE_ACCESS_TEAM_DOMAIN`.
-3. Deploy the site. Open the UVG register and follow Sign in; the API validates the signed Access JWT on each request, regardless of client controls. Missing configuration fails closed.
-4. As GM, choose the private `uvg-character-seed.json` file from the digitization package on the initial setup screen. Confirm the five cards and the unresolved review flags, then select **Save changes**. This initializes the Blob. The caravan starts empty/unknown; do not invent holdings.
-5. Test a player login (or a permitted viewer account) to confirm they can view but cannot save. Test a direct unauthenticated API request for 401 and a write as viewer for 403. Do not include actual seed data in source control, public build output or deploy logs.
+1. Leave **`/api/uvg/register`** and **`/vault/systems/uvg/characters/`** public; the public API accepts only GET. If an earlier UVG Access application protected that public API path, remove or narrow its policy. Use your existing GM-only Cloudflare Access application covering **`/gm/api/uvg/register`** for the edit route. If the existing application does not cover this path, extend its policy or create a GM-only path-specific application. Verify the actual site hostname.
+2. Set `CLOUDFLARE_ACCESS_UVG_AUD` in Netlify to the audience tag of the Access application that actually protects the GM route (not the former public-route audience). Set `UVG_GM_EMAILS` to your approved GM email address. The function also uses the existing `CLOUDFLARE_ACCESS_TEAM_DOMAIN`. A signed JWT with the matching audience and allowed email is required for all GM requests, even if the page hides the controls.
+3. Deploy the site. Open the UVG register in a signed-out browser to confirm public viewing. Select **Edit as GM**, authenticate using your existing GM sign-in, and return to the register in edit mode. Exit GM mode returns to public view without modifying data. Missing GM configuration fails closed for editing; public viewing is independent of it.
+4. As GM, import the original private `uvg-character-seed.json` from the digitization package if the register is not initialized. The importer converts player names to initials. Review the five cards and unresolved flags, then select **Save changes**. If already initialized, open and save any necessary corrections; the server also projects initials from older records and normalizes them on save. No actual seed or scans belong in source control, public assets, or deploy logs.
+5. Test an anonymous reader in another browser: public GET succeeds, public PUT is rejected, direct unauthenticated GM requests fail, and the public JSON/PDF contains only initials, no source review or GM notes.
 
 ### After a session
 

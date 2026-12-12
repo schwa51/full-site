@@ -1,4 +1,4 @@
-import {ATTRIBUTES,SKILLS,SAVES,COMBAT,deriveCharacter} from "./uvg-register-model.js";
+import {ATTRIBUTES,SKILLS,SAVES,COMBAT,deriveCharacter,playerInitial} from "./uvg-register-model.js";
 const TEMPLATE="/assets/pdfs/UVG_register_fillable.pdf";
 const str=v=>v===null||v===undefined?"":String(v);
 const mod=v=>v===null||v===undefined?"":v>0?"+"+v:String(v);
@@ -59,7 +59,7 @@ export async function buildCharacterPdf(templateBytes,character){
     rows.slice(0,count).forEach((r,i)=>keys.forEach(k=>put(prefix+"."+(i+1)+"."+k,r[k])));
     rows.slice(count).forEach(r=>overflow.push(prefix+": "+keys.map(k=>str(r[k])).filter(Boolean).join(" | ")));
   }
-  for(const k of ["name","level","xp","player","homeland","occupation","species","goal","description"])put("identity."+k,character.identity[k]);
+  for(const k of ["name","level","xp","player","homeland","occupation","species","goal","description"])put("identity."+k,k==="player"?playerInitial(character.identity[k]):character.identity[k]);
   put("background.name",character.background.name);put("background.details",character.background.details);
   put("class.name",character.class_record.name);put("class.benefits",character.class_record.benefits);
   for(const k of ATTRIBUTES){

@@ -91,6 +91,16 @@ const isObject=v=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const own=(o,key)=>Object.prototype.hasOwnProperty.call(o,key);
 const idOK=v=>typeof v==="string"&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.test(v);
 const clone=v=>structuredClone(v);
+export function playerInitial(name){
+  if(typeof name!=="string")return null;
+  const match=name.trim().match(/\p{L}/u);
+  return match?Array.from(match[0].toUpperCase())[0]:null;
+}
+export function initialOnlyState(state){
+  const result=clone(state);
+  for(const c of result.characters)c.identity.player=playerInitial(c.identity.player);
+  return result;
+}
 export function schemaErrors(value,schema,path="",errors=[]){
   const at=path||"state";
   if(value===undefined){errors.push(at+" is missing");return errors;}
@@ -142,12 +152,13 @@ function adapt(value,schema){
 export function importSeed(raw){
   if(!isObject(raw)||!Array.isArray(raw.characters))throw Error("This file is not a character seed or campaign backup.");
   if(raw.schemaVersion===1){
-    const errors=validateState(raw);if(errors.length)throw Error(errors.slice(0,8).join("; "));return clone(raw);
+    const errors=validateState(raw);if(errors.length)throw Error(errors.slice(0,8).join("; "));return initialOnlyState(raw);
   }
   if(raw.schema_version!=="1.0"||raw.campaign!=="UVG + WWN")throw Error("Unsupported transcription seed");
   const state=newState();
   state.characters=raw.characters.map(c=>{
     const x=adapt(c,CHARACTER_SCHEMA);
+    x.identity.player=playerInitial(x.identity.player);
     const src=c.source||{};
     x.source=adapt({file:src.file,pdf_page:src.pdf_page,source_sha256:src.source_sha256},SOURCE_SCHEMA);
     x.notes=(c.marginal_notes||[]).filter(n=>!/signature|faint|unreadable|erased/i.test(n.text||"")&&!(c.unassigned_items?.length&&/^(left|bottom) margin$/i.test(n.location||""))).map(n=>n.text).join("\n")||null;
@@ -164,7 +175,7 @@ export function importSeed(raw){
   return state;
 }
 export function viewerState(state){
-  const result=clone(state);
+  const result=initialOnlyState(state);
   for(const c of result.characters){
     // Do not expose scan provenance, GM-only notes or the detailed intake/reconciliation record.
     c.source=empty(SOURCE_SCHEMA);c.review=[];c.gm_notes=null;c.override_notes=null;
@@ -300,7 +311,7 @@ export function reviewPatch(state,patch){
     const key=target+":"+change.path;
     if(seen.has(key))throw Error("Duplicate change for "+key);seen.add(key);
     const current=getAt(record,parts);
-    return {index:i,target,path:change.path,current:clone(current),before:clone(change.before),after:clone(change.after),
+    return {index:i,target,path:change.path,current:clone(current),before:clone(change.before),after:change.path==="identity.player"&&target!=="caravan"?playerInitial(change.after):clone(change.after),
       source:typeof change.source==="string"?change.source.slice(0,500):null,
       confidence:typeof change.confidence==="string"?change.confidence.slice(0,100):null,
       matches:canonical(current)===canonical(change.before)};
@@ -314,7 +325,7 @@ export function applyReviewedPatch(state,patch,accepted){
     if(!indices.has(entry.index))continue;
     if(!entry.matches)throw Error("Resolve stale proposal before applying "+entry.path);
     const record=entry.target==="caravan"?next.caravan:next.characters.find(c=>c.id===entry.target);
-    setAt(record,pathParts(entry.path),entry.after);
+    setAt(record,pathParts(entry.path),entry.path==="identity.player"&&entry.target!=="caravan"?playerInitial(entry.after):entry.after);
   }
   const errors=validateState(next);if(errors.length)throw Error(errors.slice(0,8).join("; "));
   return next;

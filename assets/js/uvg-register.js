@@ -1,9 +1,13 @@
-import {ATTRIBUTES,SKILLS,SAVES,COMBAT,OVERRIDE_KEYS,ROW_SCHEMAS,emptyRow,importSeed,validateState,deriveCharacter,deriveCaravan,reviewPatch,applyReviewedPatch,movePersonalToCaravan,moveCaravanToPersonal} from "./uvg-register-model.js";
+import {ATTRIBUTES,SKILLS,SAVES,COMBAT,OVERRIDE_KEYS,ROW_SCHEMAS,emptyRow,importSeed,validateState,deriveCharacter,deriveCaravan,reviewPatch,applyReviewedPatch,movePersonalToCaravan,moveCaravanToPersonal,playerInitial} from "./uvg-register-model.js";
 import {downloadCharacterPdf} from "./uvg-register-pdf.js";
 
 const ROOT=document.querySelector("#uvg-register");
-const API="/api/uvg/register";
-const LOGIN=API+"?login=1";
+const PUBLIC_API="/api/uvg/register";
+const ADMIN_API="/gm/api/uvg/register";
+const PAGE="/vault/systems/uvg/characters/";
+const LOGIN=ADMIN_API+"?login=1";
+const editingRequested=new URLSearchParams(window.location.search).get("edit")==="1";
+const API=editingRequested?ADMIN_API:PUBLIC_API;
 const $=s=>ROOT?.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
 const val=v=>v===null||v===undefined||v===""?"—":typeof v==="boolean"?(v?"Yes":"No"):String(v);
@@ -58,8 +62,8 @@ function summaryHTML(text,tag=""){return '<p class="uvgr-muted">'+esc(text)+(tag
 function renderHeader(){
   const tabs=[["overview","Party overview"],["character","Character sheet"],["caravan","Caravan"]];
   if(GM())tabs.push(["updates","Scan updates"]);
-  return '<div class="uvgr-sticky"><div class="uvgr-toolbar"><div><span class="uvgr-eyebrow">Rainbow Lands · register</span><p class="uvgr-muted">'+(GM()?"GM access · edit latest state":"Read-only · campaign register")+(updatedAt?" · Updated "+esc(new Date(updatedAt).toLocaleString()):"")+'</p></div>'+
-    '<div class="uvgr-actions">'+btn("Refresh","refresh","","secondary")+(GM()?btn("Export JSON","export","","secondary")+btn(saving?"Saving…":"Save changes","save",'id="uvgr-save" '+(!dirty||saving?"disabled":""),"primary"):"")+'</div></div>'+
+  return '<div class="uvgr-sticky"><div class="uvgr-toolbar"><div><span class="uvgr-eyebrow">Rainbow Lands · register</span><p class="uvgr-muted">'+(GM()?"GM access · edit latest state":"Public · read only")+(updatedAt?" · Updated "+esc(new Date(updatedAt).toLocaleString()):"")+'</p></div>'+
+    '<div class="uvgr-actions">'+btn("Refresh","refresh","","secondary")+(GM()?btn("Export JSON","export","","secondary")+btn(saving?"Saving…":"Save changes","save",'id="uvgr-save" '+(!dirty||saving?"disabled":""),"primary")+btn("Exit GM mode","exit-gm","","secondary"):'<a class="uvgr-btn primary" href="'+LOGIN+'">Edit as GM</a>')+'</div></div>'+
     '<nav class="uvgr-tabs" aria-label="Register pages">'+tabs.map(([k,label])=>'<button type="button" data-action="tab" data-tab="'+k+'" '+(activeTab===k?'aria-current="page" class="active"':"")+'>'+esc(label)+'</button>').join("")+'</nav>'+
     '<div id="uvgr-status" class="uvgr-status" role="status" aria-live="polite">'+esc(notice||(dirty?"Unsaved changes":state?"Saved register":"Not initialized"))+'</div></div>';
 }
@@ -96,7 +100,7 @@ function character(){
   if(!c)return '<p>No characters recorded yet.</p>';
   selectedId=c.id;
   const p=["characters",i],f=(label,keys,opts)=>field(label,[...p,...keys],opts),n=(label,keys,min=0,max=1000)=>f(label,keys,{type:"number",min,max}),t=(label,keys)=>f(label,keys,{type:"textarea"}),d=deriveCharacter(c);
-  const identity=grid([f("Character name",["identity","name"]),f("Alias",["identity","alias"]),f("Player",["identity","player"]),f("Homeland",["identity","homeland"]),f("Occupation",["identity","occupation"]),f("Species",["identity","species"]),n("Level",["identity","level"],1,10),n("XP",["identity","xp"],0,1000000),f("Background",["background","name"]),f("Class",["class_record","name"])])+grid([t("Goal",["identity","goal"]),t("Description",["identity","description"]),t("Background details",["background","details"]),t("Class benefits",["class_record","benefits"])]);
+  const identity=grid([f("Character name",["identity","name"]),f("Alias",["identity","alias"]),f("Player initial",["identity","player"]),f("Homeland",["identity","homeland"]),f("Occupation",["identity","occupation"]),f("Species",["identity","species"]),n("Level",["identity","level"],1,10),n("XP",["identity","xp"],0,1000000),f("Background",["background","name"]),f("Class",["class_record","name"])])+grid([t("Goal",["identity","goal"]),t("Description",["identity","description"]),t("Background details",["background","details"]),t("Class benefits",["class_record","benefits"])]);
   const attributes='<div class="uvgr-attribute-grid">'+ATTRIBUTES.map(k=>'<div class="uvgr-attr">'+n(attrName[k],["attributes",k,"score"],3,18)+n("Recorded modifier",["attributes",k,"modifier_written"],-2,3)+'</div>').join("")+'</div>';
   const combat=grid(SAVES.map(k=>n(title(k)+" save (recorded)",["saves",k],1,30)).concat(COMBAT.map(k=>n(title(k),["combat",k],["base_attack","melee_bonus","ranged_bonus","initiative"].includes(k)?-30:0))));
   const skill=grid(SKILLS.map(k=>n(k,["skills",k],-1,4)),"uvgr-skill-grid")+grid([n("Skill points",["skill_points"],0,100000)]);
@@ -137,10 +141,10 @@ function updates(){
     '<details class="uvgr-section" '+(detailsOpen.get("restore")?"open":"")+' data-section="restore"><summary>Import / restore full register</summary><div class="uvgr-section-body"><p>Import the original digitization seed or a previously exported backup. Review the proposed full replacement before saving. Export the current state first if needed.</p><label class="uvgr-field"><span>Seed or backup JSON</span><input type="file" id="uvgr-seed-file" accept=".json,application/json"></label></div></details>';
 }
 function initial(){
-  if(loadError)return '<div class="uvgr-empty"><span class="uvgr-eyebrow">Protected register</span><h2>'+esc(loadError.title)+'</h2><p>'+esc(loadError.description)+'</p><div class="uvgr-actions"><a class="uvgr-btn primary" href="'+LOGIN+'">Sign in</a>'+btn("Retry","refresh","","secondary")+'</div></div>';
+  if(loadError)return '<div class="uvgr-empty"><span class="uvgr-eyebrow">'+(editingRequested?"GM access":"Campaign register")+'</span><h2>'+esc(loadError.title)+'</h2><p>'+esc(loadError.description)+'</p><div class="uvgr-actions">'+(editingRequested?'<a class="uvgr-btn primary" href="'+LOGIN+'">Sign in as GM</a><a class="uvgr-btn secondary" href="'+PAGE+'">Return to public view</a>':"")+btn("Retry","refresh","","secondary")+'</div></div>';
   if(!state){
-    if(!GM())return '<div class="uvgr-empty"><h2>Register not initialized</h2><p>The GM will import the party’s digitized sheets.</p>'+btn("Refresh","refresh","","secondary")+'</div>';
-    return '<div class="uvgr-empty"><span class="uvgr-eyebrow">GM setup</span><h2>Import the five character records</h2><p>Choose the private digitization seed (uvg-character-seed.json). No campaign names or sheets are embedded in the public site. Review the imported data and save once to initialize the register.</p><label class="uvgr-field"><span>Character seed or backup</span><input type="file" id="uvgr-seed-file" accept=".json,application/json"></label><div class="uvgr-status" role="status">'+esc(notice)+'</div></div>';
+    if(!GM())return '<div class="uvgr-empty"><h2>Register not initialized</h2><p>The GM will import the party’s digitized sheets. Viewing will not require a sign-in.</p><div class="uvgr-actions"><a class="uvgr-btn primary" href="'+LOGIN+'">Edit as GM</a>'+btn("Refresh","refresh","","secondary")+'</div></div>';
+    return '<div class="uvgr-empty"><span class="uvgr-eyebrow">GM setup</span><h2>Import the five character records</h2><p>Choose the private digitization seed (uvg-character-seed.json). Player names are converted to first initials. Review the imported data and save once to initialize the register.</p><label class="uvgr-field"><span>Character seed or backup</span><input type="file" id="uvgr-seed-file" accept=".json,application/json"></label><div class="uvgr-status" role="status">'+esc(notice)+'</div><a class="uvgr-btn secondary" href="'+PAGE+'">Return to public view</a></div>';
   }
   return renderHeader()+'<div class="uvgr-panel">'+(activeTab==="overview"?overview():activeTab==="character"?character():activeTab==="caravan"?caravan():GM()?updates():overview())+'</div>';
 }
@@ -170,17 +174,17 @@ function refreshDerived(){
 }
 async function load(){
   try{
-    const response=await fetch(API,{credentials:"same-origin",cache:"no-store"});
+    const response=await fetch(API,{credentials:editingRequested?"same-origin":"omit",cache:"no-store"});
     if(!response.headers.get("content-type")?.includes("application/json")){
-      loadError={title:"Sign in to view",description:"Sign in to the UVG campaign's approved Cloudflare Access group."};render();return;
+      loadError=editingRequested?{title:"Sign in as GM",description:"Use your existing GM sign-in to edit the register."}:{title:"Could not open the register",description:"The public endpoint should not require authentication. Check its deployment configuration."};render();return;
     }
     const result=await response.json();
     if(!response.ok){
-      loadError={title:response.status===503?"Register setup or storage unavailable":"Sign in to view",description:result.error||"The campaign register could not be opened."};render();return;
+      loadError={title:response.status===503?"Register setup or storage unavailable":editingRequested?"Sign in as GM":"Could not open the register",description:result.error||"The campaign register could not be opened."};render();return;
     }
     ({role,revision,updatedAt,state}=result);dirty=false;loadError=null;notice="";scanPatch=null;scanEntries=[];
     if(state&&!state.characters.some(c=>c.id===selectedId))selectedId=state.characters[0]?.id;render();
-  }catch{loadError={title:"Could not open the register",description:"Check your connection and sign in again."};render();}
+  }catch{loadError={title:"Could not open the register",description:editingRequested?"Check your connection and sign in again.":"Check your connection and retry."};render();}
 }
 async function save(){
   if(!GM()||!dirty||saving)return;
@@ -189,7 +193,7 @@ async function save(){
   saving=true;updateStatus();
   const sent=JSON.stringify(state);
   try{
-    const response=await fetch(API,{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({revision,state})});
+    const response=await fetch(ADMIN_API,{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({revision,state})});
     const result=await response.json();
     if(!response.ok){updateStatus(result.error+(result.details?.length?" "+result.details.slice(0,4).join("; "):""));return;}
     revision=result.revision;updatedAt=result.updatedAt;
@@ -227,6 +231,7 @@ function handleInput(e){
   if(value==="")value=null;
   else if(n.dataset.valueType==="number")value=Number(value);
   else if(n.dataset.valueType==="boolean")value=value==="true";
+  if(p.at(-2)==="identity"&&p.at(-1)==="player"){value=playerInitial(value);n.value=value??"";}
   setPath(state,p,value);markDirty();refreshDerived();
 }
 async function handleChange(e){
@@ -243,6 +248,7 @@ async function handleClick(e){
   const n=e.target.closest("[data-action]");if(!n||n.disabled)return;
   const a=n.dataset.action;
   if(a==="refresh"){if(!dirty||window.confirm("Discard unsaved local changes and refresh?"))await load();return;}
+  if(a==="exit-gm"){if(!dirty||window.confirm("Discard unsaved changes and return to the public register?")){dirty=false;window.location.assign(PAGE);}return;}
   if(a==="tab"){activeTab=n.dataset.tab;render();return;}
   if(a==="open-character"){selectedId=n.dataset.id;activeTab="character";render();return;}
   if(a==="pdf"){
