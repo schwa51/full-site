@@ -27,7 +27,7 @@ eleventyNavigation:
       | where("data.section", s)
       | length %}
 
-    {% if count > 0 %}
+    {% if count > 0 or s == "characters" %}
       {# build the expected section index URL and check if it exists to avoid 404 #}
       {% set sectionIndexUrl = "/vault/systems/" + system + "/" + s + "/" %}
       {% set hasIndex = (collections.all or []) | where("url", sectionIndexUrl) | length > 0 %}
@@ -35,7 +35,7 @@ eleventyNavigation:
       <article class="card">
         <h3>
           {% if hasIndex %}
-            <a href="{{ sectionIndexUrl }}">{{ s | capitalize }}</a>
+            <a href="{{ sectionIndexUrl }}">{% if s == "characters" %}Character &amp; Caravan Register{% else %}{{ s | capitalize }}{% endif %}</a>
           {% else %}
             {{ s | capitalize }}
           {% endif %}
