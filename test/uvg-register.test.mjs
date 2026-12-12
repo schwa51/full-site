@@ -134,3 +134,9 @@ test("player initials remain canonical when importing old backups and applying p
   assert.equal(reviewPatch(restored,patch)[0].after,"E");
   assert.equal(applyReviewedPatch(restored,patch,[0]).characters[0].identity.player,"E");
 });
+
+test("Netlify function routing is statically readable during bundling",async()=>{
+  const source=await readFile(new URL("../netlify/functions/uvg-register.mjs",import.meta.url),"utf8");
+  // Runtime equality alone did not catch Netlify's static extraction failure.
+  assert.match(source,/export\s+const\s+config\s*=\s*\{\s*path\s*:\s*\[\s*"\/api\/uvg\/register"\s*,\s*"\/gm\/api\/uvg\/register"\s*\]/);
+});

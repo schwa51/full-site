@@ -92,4 +92,8 @@ export default async function handler(request){
     return await handleUvgRegister(request,role,getStore({name:STORE,consistency:"strong"}));
   }catch(error){console.error("UVG register storage unavailable",error?.name);return json({error:"Campaign storage is temporarily unavailable. No changes were confirmed."},503);}
 }
-export const config={path:[PUBLIC_PATH,ADMIN_PATH]};
+// Netlify inspects this declaration when bundling, without executing this module.
+// Keep the route strings literal here; the constants above are for runtime checks.
+export const config = {
+  path: ["/api/uvg/register", "/gm/api/uvg/register"],
+};
