@@ -1,0 +1,1140 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "uvg-wwn",
+  "rules": {
+    "magicModel": null,
+    "currency": null
+  },
+  "characters": [
+    {
+      "id": "irena-noite",
+      "identity": {
+        "name": "Irena Noite",
+        "player": "E",
+        "level": 1,
+        "xp": null,
+        "homeland": "Red",
+        "occupation": "Rancher",
+        "species": "Human",
+        "goal": "Escape from the lich who turned my twin sis into a ba-Zombie",
+        "description": null,
+        "alias": null
+      },
+      "background": {
+        "name": "Peasant",
+        "details": "My twin sister was stripped into a ba-zombie"
+      },
+      "class_record": {
+        "name": "Expert/Mage",
+        "benefits": "Quick Learner - +1 skill point when gaining a level for non-combat skills. Magical Traditions: Elementalist, Necromancy"
+      },
+      "attributes": {
+        "str": {
+          "score": 11,
+          "modifier_written": 0
+        },
+        "dex": {
+          "score": 15,
+          "modifier_written": 1
+        },
+        "con": {
+          "score": 13,
+          "modifier_written": 0
+        },
+        "int": {
+          "score": 10,
+          "modifier_written": 0
+        },
+        "wis": {
+          "score": 5,
+          "modifier_written": -1
+        },
+        "cha": {
+          "score": 11,
+          "modifier_written": 0
+        }
+      },
+      "saves": {
+        "physical": 15,
+        "evasion": 14,
+        "mental": 15,
+        "luck": 15
+      },
+      "combat": {
+        "base_attack": null,
+        "armor_class": 11,
+        "melee_bonus": 0,
+        "ranged_bonus": 0,
+        "initiative": null,
+        "system_strain": null,
+        "current_hp": null,
+        "max_hp": 6
+      },
+      "skills": {
+        "Administer": null,
+        "Connect": null,
+        "Convince": null,
+        "Craft": 0,
+        "Exert": 0,
+        "Heal": null,
+        "Know": null,
+        "Lead": null,
+        "Magic": 0,
+        "Notice": null,
+        "Perform": null,
+        "Pray": null,
+        "Punch": null,
+        "Ride": 0,
+        "Sail": null,
+        "Shoot": null,
+        "Sneak": null,
+        "Stab": null,
+        "Survive": null,
+        "Trade": 0,
+        "Work": 0
+      },
+      "skill_points": null,
+      "foci": [
+        {
+          "name": "Polymath",
+          "level_written": 1,
+          "benefit_written": "All non-combat level 0"
+        },
+        {
+          "name": "Rider",
+          "level_written": 1,
+          "benefit_written": "See margin / p. 2"
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Bow",
+          "hit_written": "Dex",
+          "damage_written": "1d6",
+          "range_written": "50-300",
+          "special_shock_written": "2H, R, PM"
+        },
+        {
+          "name": "Battle Stick",
+          "hit_written": "Str/Dex",
+          "damage_written": "2d4",
+          "range_written": "-",
+          "special_shock_written": "LL; may be disguised as ordinary walking stick"
+        }
+      ],
+      "armor": [],
+      "readied_items": [
+        {
+          "name": "65 feet smart rope",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "65 feet smart rope",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Multi-tool",
+          "encumbrance_written": 2,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Iron lamp",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Oil refills",
+          "encumbrance_written": null,
+          "quantity_written": 12,
+          "note_written": "1 encumb (each?)",
+          "readied_box_checked": false
+        },
+        {
+          "name": "Bow",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Battle Stick",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Folding Chair",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        }
+      ],
+      "stowed_items": [],
+      "stored_items": [],
+      "unassigned_items": [
+        {
+          "name": "Nasal filter",
+          "encumbrance_written": 0,
+          "quantity_written": 1,
+          "note_written": "left margin: No encumbrance; Quantity uncertain; see source review."
+        },
+        {
+          "name": "Pack of water purification tablets",
+          "encumbrance_written": 0,
+          "quantity_written": 1,
+          "note_written": "left margin: No encumbrance; Quantity uncertain; see source review."
+        },
+        {
+          "name": "Chronometer",
+          "encumbrance_written": 0,
+          "quantity_written": 1,
+          "note_written": "left margin: No encumbrance"
+        },
+        {
+          "name": "UV lotion",
+          "encumbrance_written": 0,
+          "quantity_written": 2,
+          "note_written": "left margin: No encumbrance"
+        },
+        {
+          "name": "Crystal Personality Box to create ka-zombies",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": "bottom margin"
+        }
+      ],
+      "max_readied_written": 5,
+      "ammunition": {
+        "marked_shots": 0,
+        "type_notes": null,
+        "quantity": null
+      },
+      "wealth": {
+        "gp": null,
+        "sp": null,
+        "cp": null,
+        "other": "Money left: $480 [crossed out]; 410 (pony?)"
+      },
+      "spells": [
+        {
+          "name": "Process Food",
+          "tag_written": null,
+          "note_written": null,
+          "prepared": null,
+          "mastered": null
+        },
+        {
+          "name": "Command the Dead",
+          "tag_written": null,
+          "note_written": null,
+          "prepared": null,
+          "mastered": null
+        }
+      ],
+      "magical_arts": [],
+      "effort": {
+        "current": null,
+        "max": null
+      },
+      "mount": {
+        "name": null,
+        "type": null,
+        "ac": null,
+        "hp": null,
+        "morale": null,
+        "speed": null,
+        "capacity": null,
+        "attack": null,
+        "gear": null
+      },
+      "goals": null,
+      "notes": "Oil lamp refills are $1 / 3 refills; 3 refills = 1 encumbrance.\nSteed morale 12, use AC if mine is higher, can travel 50% further in a day than normal, intuitively communicate w/ riding beasts, gaining as much information from it as its intellect can convey.",
+      "gm_notes": null,
+      "projects": null,
+      "renown": null,
+      "languages": null,
+      "allies_enemies": [],
+      "overrides": {
+        "modifiers.str": null,
+        "modifiers.dex": null,
+        "modifiers.con": null,
+        "modifiers.int": null,
+        "modifiers.wis": null,
+        "modifiers.cha": null,
+        "saves.physical": null,
+        "saves.evasion": null,
+        "saves.mental": null,
+        "saves.luck": null,
+        "combat.base_attack": null,
+        "combat.armor_class": null,
+        "max_readied": null,
+        "max_stowed": null
+      },
+      "override_notes": null,
+      "source": {
+        "file": null,
+        "pdf_page": null,
+        "source_sha256": null
+      },
+      "review": []
+    },
+    {
+      "id": "newt-scurvy-sneeze",
+      "identity": {
+        "name": "Newt \"Scurvy\" Sneeze",
+        "player": "A",
+        "level": null,
+        "xp": null,
+        "homeland": null,
+        "occupation": null,
+        "species": null,
+        "goal": null,
+        "description": null,
+        "alias": null
+      },
+      "background": {
+        "name": "Pirate",
+        "details": null
+      },
+      "class_record": {
+        "name": "Adventurer - Warrior/Expert",
+        "benefits": null
+      },
+      "attributes": {
+        "str": {
+          "score": 15,
+          "modifier_written": 1
+        },
+        "dex": {
+          "score": 8,
+          "modifier_written": 0
+        },
+        "con": {
+          "score": 3,
+          "modifier_written": -2
+        },
+        "int": {
+          "score": 12,
+          "modifier_written": 0
+        },
+        "wis": {
+          "score": 11,
+          "modifier_written": 0
+        },
+        "cha": {
+          "score": 13,
+          "modifier_written": 0
+        }
+      },
+      "saves": {
+        "physical": 15,
+        "evasion": 12,
+        "mental": 13,
+        "luck": 15
+      },
+      "combat": {
+        "base_attack": null,
+        "armor_class": 16,
+        "melee_bonus": 1,
+        "ranged_bonus": 1,
+        "initiative": null,
+        "system_strain": null,
+        "current_hp": null,
+        "max_hp": 2
+      },
+      "skills": {
+        "Administer": null,
+        "Connect": null,
+        "Convince": null,
+        "Craft": null,
+        "Exert": 0,
+        "Heal": 0,
+        "Know": null,
+        "Lead": null,
+        "Magic": null,
+        "Notice": null,
+        "Perform": null,
+        "Pray": null,
+        "Punch": 0,
+        "Ride": null,
+        "Sail": 0,
+        "Shoot": null,
+        "Sneak": null,
+        "Stab": null,
+        "Survive": null,
+        "Trade": null,
+        "Work": null
+      },
+      "skill_points": null,
+      "foci": [
+        {
+          "name": "Die Hard",
+          "level_written": 1,
+          "benefit_written": null
+        },
+        {
+          "name": "Lucky",
+          "level_written": 1,
+          "benefit_written": null
+        },
+        {
+          "name": "Impervious Defense",
+          "level_written": 1,
+          "benefit_written": null
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Warhammer",
+          "hit_written": null,
+          "damage_written": "1d8 / 1d10",
+          "range_written": null,
+          "special_shock_written": "1 hand: 1/AC18; 2 hand: 2/AC18"
+        }
+      ],
+      "armor": [
+        {
+          "name": "Shield",
+          "ac_written": "+1",
+          "special_written": "Ignore 1st shock/round; see p. 2",
+          "worn_box_checked": false,
+          "encumbrance_written": null
+        }
+      ],
+      "readied_items": [
+        {
+          "name": "Shaman's gear",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": "+1 to Heal, Magic, Pray, Survive involving spirits, visions, poison, or purgatives. Psychoactive and medical consumables are exhausted after one expedition unless replaced.",
+          "readied_box_checked": false
+        },
+        {
+          "name": "Smart Rope - 65 ft",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": "Prefix overwritten, quantity unclear",
+          "readied_box_checked": false
+        }
+      ],
+      "stowed_items": [],
+      "stored_items": [],
+      "unassigned_items": [],
+      "max_readied_written": null,
+      "ammunition": {
+        "marked_shots": 0,
+        "type_notes": null,
+        "quantity": null
+      },
+      "wealth": {
+        "gp": null,
+        "sp": null,
+        "cp": null,
+        "other": null
+      },
+      "spells": [],
+      "magical_arts": [],
+      "effort": {
+        "current": null,
+        "max": null
+      },
+      "mount": {
+        "name": null,
+        "type": null,
+        "ac": null,
+        "hp": null,
+        "morale": null,
+        "speed": null,
+        "capacity": null,
+        "attack": null,
+        "gear": null
+      },
+      "goals": null,
+      "notes": "7 Enc\nIgnore 1st shock/round; may be shattered to negate an attack as WWN.",
+      "gm_notes": null,
+      "projects": null,
+      "renown": null,
+      "languages": null,
+      "allies_enemies": [],
+      "overrides": {
+        "modifiers.str": null,
+        "modifiers.dex": null,
+        "modifiers.con": null,
+        "modifiers.int": null,
+        "modifiers.wis": null,
+        "modifiers.cha": null,
+        "saves.physical": null,
+        "saves.evasion": null,
+        "saves.mental": null,
+        "saves.luck": null,
+        "combat.base_attack": null,
+        "combat.armor_class": null,
+        "max_readied": null,
+        "max_stowed": null
+      },
+      "override_notes": null,
+      "source": {
+        "file": null,
+        "pdf_page": null,
+        "source_sha256": null
+      },
+      "review": []
+    },
+    {
+      "id": "dies-nox",
+      "identity": {
+        "name": "Diès Nox",
+        "player": "B",
+        "level": null,
+        "xp": null,
+        "homeland": "Cincinnati OH",
+        "occupation": "Black gold Industrialist",
+        "species": "Human",
+        "goal": "Not poor, avoid loan sharks",
+        "description": null,
+        "alias": null
+      },
+      "background": {
+        "name": "Merchant",
+        "details": null
+      },
+      "class_record": {
+        "name": "Expert",
+        "benefits": null
+      },
+      "attributes": {
+        "str": {
+          "score": 10,
+          "modifier_written": 0
+        },
+        "dex": {
+          "score": 15,
+          "modifier_written": 1
+        },
+        "con": {
+          "score": 9,
+          "modifier_written": 0
+        },
+        "int": {
+          "score": 13,
+          "modifier_written": 0
+        },
+        "wis": {
+          "score": 15,
+          "modifier_written": 1
+        },
+        "cha": {
+          "score": 10,
+          "modifier_written": 0
+        }
+      },
+      "saves": {
+        "physical": 15,
+        "evasion": 14,
+        "mental": 14,
+        "luck": 15
+      },
+      "combat": {
+        "base_attack": null,
+        "armor_class": 11,
+        "melee_bonus": 0,
+        "ranged_bonus": 0,
+        "initiative": null,
+        "system_strain": null,
+        "current_hp": null,
+        "max_hp": 1
+      },
+      "skills": {
+        "Administer": null,
+        "Connect": null,
+        "Convince": 0,
+        "Craft": null,
+        "Exert": null,
+        "Heal": null,
+        "Know": null,
+        "Lead": null,
+        "Magic": null,
+        "Notice": 0,
+        "Perform": null,
+        "Pray": null,
+        "Punch": null,
+        "Ride": null,
+        "Sail": null,
+        "Shoot": null,
+        "Sneak": 0,
+        "Stab": null,
+        "Survive": null,
+        "Trade": 0,
+        "Work": null
+      },
+      "skill_points": null,
+      "foci": [
+        {
+          "name": "Deal Maker",
+          "level_written": null,
+          "benefit_written": null
+        },
+        {
+          "name": "Nullifier",
+          "level_written": null,
+          "benefit_written": null
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Dagger",
+          "hit_written": null,
+          "damage_written": "1d4",
+          "range_written": "30/60'",
+          "special_shock_written": null
+        },
+        {
+          "name": "A GUN!",
+          "hit_written": null,
+          "damage_written": "2d6",
+          "range_written": null,
+          "special_shock_written": "PM"
+        }
+      ],
+      "armor": [
+        {
+          "name": "Nomad Robes",
+          "ac_written": "11",
+          "special_written": "Cool",
+          "worn_box_checked": true,
+          "encumbrance_written": null
+        }
+      ],
+      "readied_items": [],
+      "stowed_items": [],
+      "stored_items": [],
+      "unassigned_items": [],
+      "max_readied_written": null,
+      "ammunition": {
+        "marked_shots": 0,
+        "type_notes": null,
+        "quantity": null
+      },
+      "wealth": {
+        "gp": null,
+        "sp": null,
+        "cp": null,
+        "other": null
+      },
+      "spells": [],
+      "magical_arts": [],
+      "effort": {
+        "current": null,
+        "max": null
+      },
+      "mount": {
+        "name": null,
+        "type": null,
+        "ac": null,
+        "hp": null,
+        "morale": null,
+        "speed": null,
+        "capacity": null,
+        "attack": null,
+        "gear": null
+      },
+      "goals": null,
+      "notes": null,
+      "gm_notes": null,
+      "projects": null,
+      "renown": null,
+      "languages": null,
+      "allies_enemies": [],
+      "overrides": {
+        "modifiers.str": null,
+        "modifiers.dex": null,
+        "modifiers.con": null,
+        "modifiers.int": null,
+        "modifiers.wis": null,
+        "modifiers.cha": null,
+        "saves.physical": null,
+        "saves.evasion": null,
+        "saves.mental": null,
+        "saves.luck": null,
+        "combat.base_attack": null,
+        "combat.armor_class": null,
+        "max_readied": null,
+        "max_stowed": null
+      },
+      "override_notes": null,
+      "source": {
+        "file": null,
+        "pdf_page": null,
+        "source_sha256": null
+      },
+      "review": []
+    },
+    {
+      "id": "torron-valpin",
+      "identity": {
+        "name": "Torron Valpin",
+        "player": "J",
+        "level": null,
+        "xp": null,
+        "homeland": null,
+        "occupation": null,
+        "species": null,
+        "goal": null,
+        "description": null,
+        "alias": null
+      },
+      "background": {
+        "name": "Priest/Cleric",
+        "details": null
+      },
+      "class_record": {
+        "name": "Full Mage",
+        "benefits": "Healer; Vowed"
+      },
+      "attributes": {
+        "str": {
+          "score": 13,
+          "modifier_written": null
+        },
+        "dex": {
+          "score": 6,
+          "modifier_written": -1
+        },
+        "con": {
+          "score": 12,
+          "modifier_written": null
+        },
+        "int": {
+          "score": 16,
+          "modifier_written": 1
+        },
+        "wis": {
+          "score": 12,
+          "modifier_written": null
+        },
+        "cha": {
+          "score": 11,
+          "modifier_written": null
+        }
+      },
+      "saves": {
+        "physical": 15,
+        "evasion": 15,
+        "mental": 15,
+        "luck": 15
+      },
+      "combat": {
+        "base_attack": 0,
+        "armor_class": 9,
+        "melee_bonus": 0,
+        "ranged_bonus": 0,
+        "initiative": null,
+        "system_strain": null,
+        "current_hp": 1,
+        "max_hp": 1
+      },
+      "skills": {
+        "Administer": 0,
+        "Connect": 0,
+        "Convince": null,
+        "Craft": null,
+        "Exert": null,
+        "Heal": null,
+        "Know": null,
+        "Lead": null,
+        "Magic": null,
+        "Notice": null,
+        "Perform": null,
+        "Pray": 0,
+        "Punch": null,
+        "Ride": null,
+        "Sail": null,
+        "Shoot": null,
+        "Sneak": null,
+        "Stab": null,
+        "Survive": null,
+        "Trade": null,
+        "Work": null
+      },
+      "skill_points": null,
+      "foci": [
+        {
+          "name": "Healer",
+          "level_written": 1,
+          "benefit_written": "3d6 Drop"
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Dagger",
+          "hit_written": "Str/Dex",
+          "damage_written": "1d4",
+          "range_written": "30/60",
+          "special_shock_written": "S T PM"
+        },
+        {
+          "name": "Great Rod",
+          "hit_written": "Str",
+          "damage_written": "1d10",
+          "range_written": "-",
+          "special_shock_written": "2H, LL"
+        }
+      ],
+      "armor": [
+        {
+          "name": "Nomad Robes",
+          "ac_written": "11",
+          "special_written": null,
+          "worn_box_checked": false,
+          "encumbrance_written": null
+        }
+      ],
+      "readied_items": [
+        {
+          "name": "The Original Medikit",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": "(300)",
+          "readied_box_checked": false
+        },
+        {
+          "name": "Folding Bed",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": "(1?)",
+          "readied_box_checked": false
+        }
+      ],
+      "stowed_items": [],
+      "stored_items": [],
+      "unassigned_items": [],
+      "max_readied_written": null,
+      "ammunition": {
+        "marked_shots": 0,
+        "type_notes": null,
+        "quantity": null
+      },
+      "wealth": {
+        "gp": null,
+        "sp": null,
+        "cp": null,
+        "other": "SPEND: $363 + 35 = $398?; lower arithmetic 1000 / 380? / 620? / -398? / 232?; $63? near max-readied."
+      },
+      "spells": [
+        {
+          "name": "Alter Self",
+          "tag_written": "Vowed",
+          "note_written": "Damage [no value]",
+          "prepared": null,
+          "mastered": null
+        },
+        {
+          "name": "Cerebral Purge",
+          "tag_written": "Healer",
+          "note_written": "Damage 1d6",
+          "prepared": null,
+          "mastered": null
+        },
+        {
+          "name": "Damnation of the Sense",
+          "tag_written": "High",
+          "note_written": null,
+          "prepared": null,
+          "mastered": null
+        },
+        {
+          "name": "Yellow Foresight",
+          "tag_written": "High",
+          "note_written": null,
+          "prepared": null,
+          "mastered": null
+        }
+      ],
+      "magical_arts": [],
+      "effort": {
+        "current": null,
+        "max": null
+      },
+      "mount": {
+        "name": null,
+        "type": null,
+        "ac": null,
+        "hp": null,
+        "morale": null,
+        "speed": null,
+        "capacity": null,
+        "attack": null,
+        "gear": null
+      },
+      "goals": null,
+      "notes": "Nasal 5; Multi? 25 2; Rope 20 1; Dagger 2 1; Great Rod 1 2; Nomad Robes 10/0 (numbers not labeled).",
+      "gm_notes": null,
+      "projects": null,
+      "renown": null,
+      "languages": null,
+      "allies_enemies": [],
+      "overrides": {
+        "modifiers.str": null,
+        "modifiers.dex": null,
+        "modifiers.con": null,
+        "modifiers.int": null,
+        "modifiers.wis": null,
+        "modifiers.cha": null,
+        "saves.physical": null,
+        "saves.evasion": null,
+        "saves.mental": null,
+        "saves.luck": null,
+        "combat.base_attack": null,
+        "combat.armor_class": null,
+        "max_readied": null,
+        "max_stowed": null
+      },
+      "override_notes": null,
+      "source": {
+        "file": null,
+        "pdf_page": null,
+        "source_sha256": null
+      },
+      "review": []
+    },
+    {
+      "id": "charles-scrothington",
+      "identity": {
+        "name": "Charles Scrothington of the Vineyards",
+        "player": "G",
+        "level": null,
+        "xp": null,
+        "homeland": null,
+        "occupation": null,
+        "species": null,
+        "goal": null,
+        "description": null,
+        "alias": "Vineyard Chaz"
+      },
+      "background": {
+        "name": "Dilettante",
+        "details": "Broke former socialite"
+      },
+      "class_record": {
+        "name": "Warrior",
+        "benefits": null
+      },
+      "attributes": {
+        "str": {
+          "score": 14,
+          "modifier_written": 0
+        },
+        "dex": {
+          "score": 12,
+          "modifier_written": 0
+        },
+        "con": {
+          "score": null,
+          "modifier_written": 2
+        },
+        "int": {
+          "score": 7,
+          "modifier_written": 0
+        },
+        "wis": {
+          "score": 9,
+          "modifier_written": 2
+        },
+        "cha": {
+          "score": 11,
+          "modifier_written": 0
+        }
+      },
+      "saves": {
+        "physical": 13,
+        "evasion": 15,
+        "mental": 13,
+        "luck": 15
+      },
+      "combat": {
+        "base_attack": null,
+        "armor_class": null,
+        "melee_bonus": 1,
+        "ranged_bonus": 1,
+        "initiative": null,
+        "system_strain": null,
+        "current_hp": null,
+        "max_hp": null
+      },
+      "skills": {
+        "Administer": null,
+        "Connect": 0,
+        "Convince": null,
+        "Craft": null,
+        "Exert": null,
+        "Heal": null,
+        "Know": null,
+        "Lead": null,
+        "Magic": null,
+        "Notice": null,
+        "Perform": 0,
+        "Pray": 0,
+        "Punch": null,
+        "Ride": null,
+        "Sail": null,
+        "Shoot": null,
+        "Sneak": 0,
+        "Stab": null,
+        "Survive": null,
+        "Trade": null,
+        "Work": null
+      },
+      "skill_points": null,
+      "foci": [
+        {
+          "name": "Warrior",
+          "level_written": 1,
+          "benefit_written": null
+        },
+        {
+          "name": "Rider",
+          "level_written": 1,
+          "benefit_written": null
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Warhammer",
+          "hit_written": null,
+          "damage_written": "1d8/1d10",
+          "range_written": null,
+          "special_shock_written": "1 ENC"
+        }
+      ],
+      "armor": [],
+      "readied_items": [
+        {
+          "name": "Rope",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Nasal Filter",
+          "encumbrance_written": null,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Folding Chair",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "UVG Pro Hiker Kit",
+          "encumbrance_written": 5,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        },
+        {
+          "name": "Clicker box",
+          "encumbrance_written": 1,
+          "quantity_written": null,
+          "note_written": null,
+          "readied_box_checked": false
+        }
+      ],
+      "stowed_items": [],
+      "stored_items": [],
+      "unassigned_items": [],
+      "max_readied_written": null,
+      "ammunition": {
+        "marked_shots": 0,
+        "type_notes": null,
+        "quantity": null
+      },
+      "wealth": {
+        "gp": null,
+        "sp": null,
+        "cp": null,
+        "other": "$620; $510 remaining?; $30 at warhammer; $5, $50, $25 next to gear"
+      },
+      "spells": [],
+      "magical_arts": [],
+      "effort": {
+        "current": null,
+        "max": null
+      },
+      "mount": {
+        "name": null,
+        "type": null,
+        "ac": null,
+        "hp": null,
+        "morale": null,
+        "speed": null,
+        "capacity": null,
+        "attack": null,
+        "gear": null
+      },
+      "goals": null,
+      "notes": "[Vineyard Chaz]\nBonus: +1; Max Hit: 5\n$620 boxed; arrow to $510 remaining?; $30 warhammer; $5 folding chair; $50 UVG Pro Hiker Kit; $25 clicker box?\nArmor class: 10",
+      "gm_notes": null,
+      "projects": null,
+      "renown": null,
+      "languages": null,
+      "allies_enemies": [],
+      "overrides": {
+        "modifiers.str": null,
+        "modifiers.dex": null,
+        "modifiers.con": null,
+        "modifiers.int": null,
+        "modifiers.wis": null,
+        "modifiers.cha": null,
+        "saves.physical": null,
+        "saves.evasion": null,
+        "saves.mental": null,
+        "saves.luck": null,
+        "combat.base_attack": null,
+        "combat.armor_class": null,
+        "max_readied": null,
+        "max_stowed": null
+      },
+      "override_notes": null,
+      "source": {
+        "file": null,
+        "pdf_page": null,
+        "source_sha256": null
+      },
+      "review": []
+    }
+  ],
+  "caravan": {
+    "location": null,
+    "destination": null,
+    "inWorldDate": null,
+    "routeNotes": null,
+    "weeklySupplyUse": null,
+    "weeklyFuelUse": null,
+    "roles": [],
+    "transport": [],
+    "travelers": [],
+    "supplies": [],
+    "cargo": [],
+    "sharedCash": [],
+    "obligations": [],
+    "notes": null,
+    "gm_notes": null
+  }
+}

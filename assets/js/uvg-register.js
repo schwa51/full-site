@@ -20,6 +20,7 @@ const setPath=(o,p,value)=>{p.slice(0,-1).reduce((a,k)=>a[k],o)[p.at(-1)]=value;
 const GM=()=>role==="gm";
 let role=null,revision=0,updatedAt=null,state=null,dirty=false,saving=false,activeTab="overview",selectedId=null,loadError=null,notice="";
 let scanPatch=null,scanEntries=[],patchText="";
+const canSave=()=>GM()&&state&&(dirty||revision===0)&&!saving;
 let detailsOpen=new Map();
 
 function btn(label,action,attrs="",klass=""){return '<button type="button" class="uvgr-btn '+klass+'" data-action="'+action+'" '+attrs+'>'+esc(label)+'</button>';}
@@ -63,7 +64,7 @@ function renderHeader(){
   const tabs=[["overview","Party overview"],["character","Character sheet"],["caravan","Caravan"]];
   if(GM())tabs.push(["updates","Scan updates"]);
   return '<div class="uvgr-sticky"><div class="uvgr-toolbar"><div><span class="uvgr-eyebrow">Rainbow Lands · register</span><p class="uvgr-muted">'+(GM()?"GM access · edit latest state":"Public · read only")+(updatedAt?" · Updated "+esc(new Date(updatedAt).toLocaleString()):"")+'</p></div>'+
-    '<div class="uvgr-actions">'+btn("Refresh","refresh","","secondary")+(GM()?btn("Export JSON","export","","secondary")+btn(saving?"Saving…":"Save changes","save",'id="uvgr-save" '+(!dirty||saving?"disabled":""),"primary")+btn("Exit GM mode","exit-gm","","secondary"):'<a class="uvgr-btn primary" href="'+LOGIN+'">Edit as GM</a>')+'</div></div>'+
+    '<div class="uvgr-actions">'+btn("Refresh","refresh","","secondary")+(GM()?btn("Export JSON","export","","secondary")+btn(saving?"Saving…":"Save changes","save",'id="uvgr-save" '+(!canSave()?"disabled":""),"primary")+btn("Exit GM mode","exit-gm","","secondary"):'<a class="uvgr-btn primary" href="'+LOGIN+'">Edit as GM</a>')+'</div></div>'+
     '<nav class="uvgr-tabs" aria-label="Register pages">'+tabs.map(([k,label])=>'<button type="button" data-action="tab" data-tab="'+k+'" '+(activeTab===k?'aria-current="page" class="active"':"")+'>'+esc(label)+'</button>').join("")+'</nav>'+
     '<div id="uvgr-status" class="uvgr-status" role="status" aria-live="polite">'+esc(notice||(dirty?"Unsaved changes":state?"Saved register":"Not initialized"))+'</div></div>';
 }
@@ -81,7 +82,8 @@ function overview(){
       btn(GM()?"Open character":"View character","open-character",'data-id="'+esc(c.id)+'"',"primary")+'</article>';
   }).join("");
   const d=deriveCaravan(state.caravan);
-  return '<div class="uvgr-overview-head"><div><h2>Party overview</h2><p class="uvgr-muted">Latest confirmed information, not a live combat tracker.</p></div>'+btn("Open caravan","tab",'data-tab="caravan"',"secondary")+'</div>'+
+  const firstSave=GM()&&revision===0?'<div class="uvgr-section"><div class="uvgr-section-body"><h3>Initialize the campaign register</h3><p>All five digitized characters are ready to use. Save changes to initialize cloud storage. To include detailed scan provenance and private review flags, import your original (private) character seed first.</p><label class="uvgr-field"><span>Optional: original seed JSON</span><input type="file" id="uvgr-seed-file" accept=".json,application/json"></label></div></div>':"";
+  return firstSave+'<div class="uvgr-overview-head"><div><h2>Party overview</h2><p class="uvgr-muted">Latest confirmed information, not a live combat tracker.</p></div>'+btn("Open caravan","tab",'data-tab="caravan"',"secondary")+'</div>'+
     '<div class="uvgr-party">'+cards+'</div>'+
     '<aside class="uvgr-caravan-summary"><h3>Caravan at a glance</h3><p>'+esc(state.caravan.location||"Location not recorded")+' → '+esc(state.caravan.destination||"Destination not recorded")+'</p><div class="uvgr-statline">'+stat("Capacity (sacks)",state.caravan.transport.length?totalLabel(d.cap):null)+stat("Recorded load",state.caravan.supplies.length||state.caravan.cargo.length?totalLabel({known:d.sup.known+d.cargo.known,unknown:d.sup.unknown+d.cargo.unknown}):null)+stat("Weeks of supply",d.supplyWeeks===null?null:d.supplyWeeks.toFixed(1))+'</div></aside>';
 }
@@ -155,7 +157,7 @@ function render(){
 }
 function updateStatus(message=""){
   notice=message;const status=$("#uvgr-status");if(status)status.textContent=message||(saving?"Saving…":dirty?"Unsaved changes":"Saved register");
-  const save=$("#uvgr-save");if(save){save.disabled=!dirty||saving;save.textContent=saving?"Saving…":"Save changes";}
+  const save=$("#uvgr-save");if(save){save.disabled=!canSave();save.textContent=saving?"Saving…":"Save changes";}
 }
 function markDirty(){dirty=true;updateStatus();}
 function refreshDerived(){
@@ -182,12 +184,12 @@ async function load(){
     if(!response.ok){
       loadError={title:response.status===503?"Register setup or storage unavailable":editingRequested?"Sign in as GM":"Could not open the register",description:result.error||"The campaign register could not be opened."};render();return;
     }
-    ({role,revision,updatedAt,state}=result);dirty=false;loadError=null;notice="";scanPatch=null;scanEntries=[];
+    ({role,revision,updatedAt,state}=result);dirty=false;loadError=null;notice=revision===0?(GM()?"Prepared roster loaded. Save to initialize the cloud register, or import the full source seed for private review notes.":"Showing the prepared roster before the first GM save."):"";scanPatch=null;scanEntries=[];
     if(state&&!state.characters.some(c=>c.id===selectedId))selectedId=state.characters[0]?.id;render();
   }catch{loadError={title:"Could not open the register",description:editingRequested?"Check your connection and sign in again.":"Check your connection and retry."};render();}
 }
 async function save(){
-  if(!GM()||!dirty||saving)return;
+  if(!canSave())return;
   const errors=validateState(state);
   if(errors.length){updateStatus("Check the following before saving: "+errors.slice(0,4).join("; "));return;}
   saving=true;updateStatus();
@@ -213,7 +215,7 @@ async function importFile(file){
   try{
     if(file.size>1000000)throw Error("Import file is too large.");
     const imported=importSeed(JSON.parse(await file.text()));
-    if(state&&!window.confirm("Replace the current draft with "+imported.characters.length+" imported character records and caravan data? Nothing is saved until you press Save."))return;
+    if(state&&(revision!==0||dirty)&&!window.confirm("Replace the current draft with "+imported.characters.length+" imported character records and caravan data? Nothing is saved until you press Save."))return;
     state=imported;selectedId=state.characters[0]?.id;dirty=true;activeTab="overview";notice="Imported "+state.characters.length+" characters into draft. Review, then Save changes.";scanPatch=null;scanEntries=[];render();
   }catch(error){notice="Import could not be read: "+error.message;render();}
 }

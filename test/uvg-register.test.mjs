@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { importSeed,newState,emptyRow,validateState,deriveCharacter,deriveCaravan,reviewPatch,applyReviewedPatch,viewerState,movePersonalToCaravan,moveCaravanToPersonal,attributeModifier,playerInitial } from "../assets/js/uvg-register-model.js";
-import {handleUvgRegister,handlePublicUvgRegister,roleForEmail,config} from "../netlify/functions/uvg-register.mjs";
+import {handleUvgRegister,handlePublicUvgRegister,roleForEmail,authenticateUvgRequest,config} from "../netlify/functions/uvg-register.mjs";
 import {buildCharacterPdf} from "../assets/js/uvg-register-pdf.js";
 import {PDFDocument} from "../assets/vendor/pdf-lib.esm.min.js";
 const sample=()=>importSeed({
@@ -139,4 +139,46 @@ test("Netlify function routing is statically readable during bundling",async()=>
   const source=await readFile(new URL("../netlify/functions/uvg-register.mjs",import.meta.url),"utf8");
   // Runtime equality alone did not catch Netlify's static extraction failure.
   assert.match(source,/export\s+const\s+config\s*=\s*\{\s*path\s*:\s*\[\s*"\/api\/uvg\/register"\s*,\s*"\/gm\/api\/uvg\/register"\s*\]/);
+});
+
+test("before initialization the public roster contains all five prepared characters without private metadata",async()=>{
+  const store=new MemoryStore();
+  const r=await handlePublicUvgRegister(req("GET"),store);
+  assert.equal(r.status,200);
+  const data=await r.json();
+  assert.equal(data.initialized,false);
+  assert.equal(data.revision,0);
+  assert.equal(data.state.characters.length,5);
+  assert.equal(data.state.characters.map(c=>c.identity.player).join(""),"EABJG");
+  assert.equal(store.value,null);
+  for(const c of data.state.characters){
+    assert.equal(c.source.file,null);assert.equal(c.source.source_sha256,null);
+    assert.equal(c.gm_notes,null);assert.equal(c.review.length,0);assert.equal(c.override_notes,null);
+  }
+  const gm=await handleUvgRegister(req("GET"),"gm",store);
+  assert.equal((await gm.json()).state.characters.length,5);
+  const saved=await handleUvgRegister(req("PUT",{state:data.state,revision:0}),"gm",store);
+  assert.equal(saved.status,200);assert.equal((await saved.json()).initialized,true);
+  const current=await handlePublicUvgRegister(req("GET"),store);assert.equal((await current.json()).initialized,true);
+});
+test("authenticate GM with a verified header or signed application cookie, fail closed with safe diagnostics",async()=>{
+  const env={CLOUDFLARE_ACCESS_UVG_AUD:"correct-audience",UVG_GM_EMAILS:"gm@example.com",CLOUDFLARE_ACCESS_TEAM_DOMAIN:"example.cloudflareaccess.com"};
+  const verify=async(token,issuer,audience)=>{
+    assert.equal(issuer,"https://example.cloudflareaccess.com");assert.equal(audience,"correct-audience");
+    if(token==="expired")throw Object.assign(new Error("expired"),{code:"ERR_JWT_EXPIRED"});
+    if(token==="wrong-aud")throw Object.assign(new Error("wrong audience"),{code:"ERR_JWT_CLAIM_VALIDATION_FAILED",claim:"aud"});
+    if(token==="wrong-iss")throw Object.assign(new Error("wrong issuer"),{code:"ERR_JWT_CLAIM_VALIDATION_FAILED",claim:"iss"});
+    if(token==="bad")throw new Error("signature");
+    return {payload:{email:token==="other"?"other@example.com":"gm@example.com",exp:123}};
+  };
+  assert.equal((await authenticateUvgRequest(req("GET"),env,verify)).reason,"missing_token");
+  assert.equal((await authenticateUvgRequest(req("GET"),{},verify)).reason,"missing_config");
+  const header=(token)=>req("GET",undefined,{"cf-access-jwt-assertion":token});
+  assert.equal((await authenticateUvgRequest(header("valid"),env,verify)).role,"gm");
+  assert.equal((await authenticateUvgRequest(req("GET",undefined,{cookie:"x=1; CF_Authorization=valid; another=2"}),env,verify)).role,"gm");
+  assert.equal((await authenticateUvgRequest(header("wrong-aud"),env,verify)).reason,"audience_mismatch");
+  assert.equal((await authenticateUvgRequest(header("wrong-iss"),env,verify)).reason,"issuer_mismatch");
+  assert.equal((await authenticateUvgRequest(header("expired"),env,verify)).reason,"expired_token");
+  assert.equal((await authenticateUvgRequest(header("other"),env,verify)).status,403);
+  assert.equal((await authenticateUvgRequest(req("GET",undefined,{"cf-access-jwt-assertion":"bad",cookie:"CF_Authorization=valid"}),env,verify)).reason,"invalid_token");
 });

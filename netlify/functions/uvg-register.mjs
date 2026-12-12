@@ -1,6 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { validateState, viewerState, initialOnlyState } from "../../assets/js/uvg-register-model.js";
+import preparedRoster from "../data/uvg-register-initial.json" with { type: "json" };
 
 const STORE = "uvg-campaign-register";
 const KEY = "campaigns/uvg-wwn/state";
@@ -17,26 +18,53 @@ export function roleForEmail(email,gmEmails){
   const value=String(email||"").trim().toLowerCase();
   return value&&allowlist.has(value)?"gm":null;
 }
-async function auth(request){
-  const aud=process.env.CLOUDFLARE_ACCESS_UVG_AUD?.trim();
-  const gm=process.env.UVG_GM_EMAILS?.trim();
-  if(!aud||!gm)return {configurationError:true};
-  const token=request.headers.get("cf-access-jwt-assertion");
-  if(!token)return {};
-  const team=(process.env.CLOUDFLARE_ACCESS_TEAM_DOMAIN||"schwa51.cloudflareaccess.com").trim();
+function accessToken(request){
+  const assertion=request.headers.get("cf-access-jwt-assertion")?.trim();
+  if(assertion)return assertion;
+  // Some proxy configurations preserve the signed application cookie but not
+  // the assertion header. It must pass exactly the same JWT verification.
+  const cookie=request.headers.get("cookie")?.split(";").map(part=>part.trim()).find(part=>part.startsWith("CF_Authorization="));
+  if(!cookie)return null;
+  try{return decodeURIComponent(cookie.slice("CF_Authorization=".length))||null;}catch{return null;}
+}
+async function verifyAccessToken(token,issuer,audience){
+  if(!jwks.has(issuer))jwks.set(issuer,createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs")));
+  return jwtVerify(token,jwks.get(issuer),{issuer,audience});
+}
+const AUTH_MESSAGES={
+  missing_config:"UVG GM authentication is not configured. Set the GM Access audience and GM email list in Netlify.",
+  missing_token:"Cloudflare Access did not send an authentication token. Check that the GM Access application protects the exact site's /gm/api/uvg/register path.",
+  audience_mismatch:"The token is for a different Cloudflare Access application. Check CLOUDFLARE_ACCESS_UVG_AUD against the application that protects this GM route, then redeploy.",
+  issuer_mismatch:"The Cloudflare Access team domain does not match. Check CLOUDFLARE_ACCESS_TEAM_DOMAIN in Netlify.",
+  expired_token:"The Cloudflare sign-in expired. Sign in again as GM.",
+  missing_email:"Cloudflare did not supply a verified email identity. Sign in with the GM email account.",
+  email_not_allowed:"Cloudflare recognized your account, but its email is not in UVG_GM_EMAILS. Check the GM email in Netlify.",
+  invalid_token:"The Cloudflare Access token could not be verified. Sign in again and check the audience and team domain."
+};
+export async function authenticateUvgRequest(request,env=process.env,verify=verifyAccessToken){
+  const aud=env.CLOUDFLARE_ACCESS_UVG_AUD?.trim(),gm=env.UVG_GM_EMAILS?.trim();
+  if(!aud||!gm)return {reason:"missing_config",status:503};
+  const token=accessToken(request);
+  if(!token)return {reason:"missing_token",status:401};
+  const team=(env.CLOUDFLARE_ACCESS_TEAM_DOMAIN||"schwa51.cloudflareaccess.com").trim();
   const issuer=(team.startsWith("https://")?team:"https://"+team).replace(/\/+$/,"");
   try{
-    if(!jwks.has(issuer))jwks.set(issuer,createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs")));
-    const {payload}=await jwtVerify(token,jwks.get(issuer),{issuer,audience:aud});
-    if(typeof payload.email!=="string"||typeof payload.exp!=="number")return {};
-    return {role:roleForEmail(payload.email,gm)};
-  }catch{return {};}
+    const {payload}=await verify(token,issuer,aud);
+    if(typeof payload.email!=="string"||!payload.email.trim()||typeof payload.exp!=="number")return {reason:"missing_email",status:401};
+    if(roleForEmail(payload.email,gm)!=="gm")return {reason:"email_not_allowed",status:403};
+    return {role:"gm"};
+  }catch(error){
+    if(error?.code==="ERR_JWT_EXPIRED")return {reason:"expired_token",status:401};
+    if(error?.code==="ERR_JWT_CLAIM_VALIDATION_FAILED"&&error.claim==="aud")return {reason:"audience_mismatch",status:401};
+    if(error?.code==="ERR_JWT_CLAIM_VALIDATION_FAILED"&&error.claim==="iss")return {reason:"issuer_mismatch",status:401};
+    return {reason:"invalid_token",status:401};
+  }
 }
 async function entry(store){return store.getWithMetadata(KEY,{type:"json",consistency:"strong"});}
 function envelope(current,role){
-  if(!current)return {role,revision:0,updatedAt:null,state:null};
+  if(!current)return {role,revision:0,updatedAt:null,initialized:false,state:structuredClone(preparedRoster)};
   const {revision,updatedAt,state}=current.data;
-  return {role,revision,updatedAt,state:role==="gm"?initialOnlyState(state):viewerState(state)};
+  return {role,revision,updatedAt,initialized:true,state:role==="gm"?initialOnlyState(state):viewerState(state)};
 }
 export async function handleUvgRegister(request,role,store){
   if(role!=="gm"&&role!=="viewer")return json({error:"Sign in as GM to edit the campaign register."},401);
@@ -69,7 +97,7 @@ export async function handleUvgRegister(request,role,store){
     throw error;
   }
   if(!result?.modified)return json({error:"A newer register already exists. Refresh before retrying.",revision:(await entry(store))?.data.revision??0},409);
-  return json({role,revision:next.revision,updatedAt:next.updatedAt,state:next.state});
+  return json({role,revision:next.revision,updatedAt:next.updatedAt,initialized:true,state:next.state});
 }
 export async function handlePublicUvgRegister(request,store){
   // The public endpoint is strictly read-only. A cookie or token cannot
@@ -85,11 +113,16 @@ export default async function handler(request){
       if(request.method!=="GET")return json({error:"Public register is read-only. Use the GM edit page to save."},405);
       return await handlePublicUvgRegister(request,getStore({name:STORE,consistency:"strong"}));
     }
-    const {configurationError,role}=await auth(request);
-    if(configurationError)return json({error:"UVG GM authentication is not configured. Set the GM Access audience and GM email list."},503);
-    if(role!=="gm")return json({error:"Sign in as GM to edit the campaign register."},401);
+    // Login links are a browser navigation, not a JSON API response.
+    // The resulting editor page fetches this protected endpoint and displays
+    // any detailed, non-sensitive authentication error itself.
     if(request.method==="GET"&&url.searchParams.get("login")==="1")return Response.redirect(new URL(PAGE+"?edit=1",request.url),302);
-    return await handleUvgRegister(request,role,getStore({name:STORE,consistency:"strong"}));
+    const result=await authenticateUvgRequest(request);
+    if(result.role!=="gm"){
+      console.warn("UVG GM authorization denied:",result.reason);
+      return json({error:AUTH_MESSAGES[result.reason]||AUTH_MESSAGES.invalid_token,code:result.reason},result.status||401);
+    }
+    return await handleUvgRegister(request,result.role,getStore({name:STORE,consistency:"strong"}));
   }catch(error){console.error("UVG register storage unavailable",error?.name);return json({error:"Campaign storage is temporarily unavailable. No changes were confirmed."},503);}
 }
 // Netlify inspects this declaration when bundling, without executing this module.
